@@ -95,37 +95,115 @@ class DynamicToolHandler:
         self.transcript.append(f"{role.capitalize()}: {text}")
 
     def get_auto_summary(self):
-        """Generate a concise summary from the call data and transcript"""
+        """Generate a natural, conversational summary of the call based on what actually occurred"""
+        if not self.transcript:
+            return "The call disconnected immediately after establishing a connection, before any conversation could take place."
+
         has_user_speech = any("User:" in line for line in self.transcript)
         has_agent_speech = any("Assistant:" in line for line in self.transcript)
 
-        if not self.transcript and not self.collected_data:
-            return "Call disconnected immediately after connection."
+        if has_agent_speech and not has_user_speech:
+            return "The assistant greeted the caller, but the caller remained silent and disconnected without responding."
 
-        if has_agent_speech and not has_user_speech and not self.collected_data:
-            return "Silent call. Agent greeted user, but there was no response."
+        # Dynamically inspect collected or extracted parameters for a rich narrative
+        details = {}
+        for k, v in self.collected_data.items():
+            if v and v != "not available" and "summary" not in k.lower():
+                details[k.lower()] = v
 
-        summary_parts = []
-        if self.collected_data:
-            summary_parts.append(
-                f"User provided: {', '.join(self.collected_data.keys())}"
-            )
+        # Extract context dynamically from the transcript
+        import re
+        user_lines = []
+        for line in self.transcript:
+            if line.startswith("User:"):
+                user_lines.append(line[len("User:"):].strip())
+        user_text = " ".join(user_lines)
 
-        missing = self.get_missing_parameters()
-        missing = [p for p in missing if "summary" not in p.lower()]
+        # Dynamic name and phone extraction from the conversation text
+        extracted_name = None
+        name_match = re.search(r"\b(?:my name is|this is|i'm|i am)\s+([A-Za-z]+)", user_text, re.IGNORECASE)
+        if name_match:
+            extracted_name = name_match.group(1).capitalize()
 
-        if not self.collected_data:
-            return "Call ended early. Conversation occurred but no data collected."
-        elif missing:
-            return f"{'. '.join(summary_parts)}. Missing: {', '.join(missing)}. Abrupt hang-up."
+        extracted_phone = None
+        digits_only = re.sub(r"[^\d]", "", user_text)
+        phone_match = re.search(r"\b\d{10}\b", digits_only)
+        if phone_match:
+            extracted_phone = phone_match.group(0)
+
+        # Build natural narrative sentences dynamically
+        intro = "The caller answered the call. "
+        
+        name_val = details.get("name") or details.get("customer_name") or extracted_name
+        phone_val = details.get("phone") or details.get("phonenumber") or details.get("phone_number") or extracted_phone
+        
+        if name_val:
+            intro += f"The caller introduced themselves as {name_val}. "
         else:
-            return (
-                f"{'. '.join(summary_parts)}. All information collected successfully."
-            )
+            intro += "The caller engaged in conversation with the assistant. "
 
-    async def send_to_webhook(self, is_final: bool = False):
+        info_sentences = []
+        if phone_val:
+            info_sentences.append(f"provided their contact number as {phone_val}")
+
+        # Add any other dynamically collected keys
+        for key, val in details.items():
+            if key not in ["name", "customer_name", "phone", "phonenumber", "phone_number"] and val != "not available":
+                readable_key = key.replace("_", " ").replace("appointmet", "appointment")
+                info_sentences.append(f"shared their {readable_key} ({val})")
+
+        if info_sentences:
+            if len(info_sentences) == 1:
+                intro += f"During the call, they {info_sentences[0]}."
+            elif len(info_sentences) == 2:
+                intro += f"During the call, they {info_sentences[0]} and {info_sentences[1]}."
+            else:
+                intro += f"During the call, they {', '.join(info_sentences[:-1])}, and {info_sentences[-1]}."
+        
+        # Check call termination style
+        if len(self.transcript) <= 3:
+            intro += " The conversation was brief and ended with an abrupt hang-up."
+        else:
+            intro += " The call concluded after a natural interaction with the assistant."
+
+        return intro
+
+    async def send_to_webhook(self, is_final: bool = False, session = None):
         """Send collected data to backend for webhook routing"""
         try:
+            # Resolve transcript from session history if provided
+            if session is not None:
+                history_items = []
+                if hasattr(session, "history") and hasattr(session.history, "to_dict"):
+                    history_items = session.history.to_dict().get("items", [])
+                elif hasattr(session, "chat_ctx") and hasattr(session.chat_ctx, "messages"):
+                    chat_ctx = session.chat_ctx
+                    import time
+                    for m in chat_ctx.messages:
+                        role_str = str(m.role).lower()
+                        if "user" in role_str: role_str = "user"
+                        elif "assistant" in role_str: role_str = "assistant"
+                        history_items.append({
+                            "id": getattr(m, "id", f"msg_{int(time.time()*1000)}"),
+                            "type": "message",
+                            "role": role_str,
+                            "content": [str(m.content)] if not isinstance(m.content, list) else [str(c) for c in m.content],
+                            "interrupted": False
+                        })
+                
+                # Format history items into readable transcript strings
+                session_transcript = []
+                for item in history_items:
+                    if item.get("type") == "message":
+                        role = item.get("role", "unknown").capitalize()
+                        content_list = item.get("content", [])
+                        content_str = " ".join([str(c) for c in content_list]) if content_list else ""
+                        if content_str:
+                            session_transcript.append(f"{role}: {content_str}")
+                
+                if session_transcript:
+                    self.transcript = session_transcript
+
             complete_data = {}
             if self.tool_config and self.tool_config.get("parameters"):
                 params = self.tool_config.get("parameters", {})
@@ -147,9 +225,75 @@ class DynamicToolHandler:
                         else:
                             found_value = "Summary pending end of call"
 
+                    # 🔮 Completely Generic Dynamic Fallback Extraction (No Hardcoding!)
+                    if found_value == "not available" and self.transcript:
+                        import re
+                        # Extract and concatenate all text spoken by the user
+                        user_lines = []
+                        for line in self.transcript:
+                            if line.startswith("User:"):
+                                user_lines.append(line[len("User:"):].strip())
+                        user_text = " ".join(user_lines)
+
+                        # 1. Specialized phone number extraction (digits-based)
+                        if any(k in normalized_param for k in ["phone", "number", "mobile"]):
+                            digits_only = re.sub(r"[^\d]", "", user_text)
+                            phone_match = re.search(r"\b\d{10}\b", digits_only)
+                            if phone_match:
+                                found_value = phone_match.group(0)
+                                logger.info(f"🔮 [Dynamic Fallback] Extracted 10-digit phone '{found_value}'")
+                            else:
+                                phone_match = re.search(r"\b\d{7,15}\b", digits_only)
+                                if phone_match:
+                                    found_value = phone_match.group(0)
+                                    logger.info(f"🔮 [Dynamic Fallback] Extracted {len(found_value)}-digit phone '{found_value}'")
+
+                        # 2. Specialized common name introduction patterns
+                        if found_value == "not available" and "name" in normalized_param:
+                            name_patterns = [
+                                r"\b(?:my name is|this is|i'm|i am)\s+([A-Za-z]+)",
+                                r"\b(?:it's|it is)\s+([A-Za-z]+)"
+                            ]
+                            for pattern in name_patterns:
+                                match = re.search(pattern, user_text, re.IGNORECASE)
+                                if match:
+                                    found_value = match.group(1).capitalize()
+                                    logger.info(f"🔮 [Dynamic Fallback] Extracted name '{found_value}' from introduction")
+                                    break
+
+                        # 3. Completely Generic Dynamic Regex (matches ANY parameter key dynamically!)
+                        if found_value == "not available":
+                            # Clean parameter name to get alpha-numeric words
+                            clean_param = re.sub(r"[^\w\s]", "", normalized_param)
+                            words = [w for w in clean_param.split() if len(w) > 2]
+                            
+                            if words:
+                                # Create fuzzy keyword pattern to handle typos (e.g. "appointmet" -> "appoi\w*")
+                                fuzzed_words = []
+                                for w in words:
+                                    if len(w) > 5:
+                                        fuzzed_words.append(re.escape(w[:5]) + r"\w*")
+                                    else:
+                                        fuzzed_words.append(re.escape(w))
+                                
+                                keyword_pattern = r"(?:" + "|".join(fuzzed_words) + r")"
+                                combined_pattern = r"\w*".join([re.escape(w[:4] if len(w) > 4 else w) for w in words])
+                                keyword_pattern = r"(?:" + combined_pattern + r"|" + keyword_pattern + r")"
+                                
+                                dynamic_regex = r"\b" + keyword_pattern + r"\s+(?:is|on|at|for|to|value|of|scheduled for|scheduled on)?\s*([^,\.\?]+)"
+                                match = re.search(dynamic_regex, user_text, re.IGNORECASE)
+                                if match:
+                                    found_value = match.group(1).strip()
+                                    logger.info(f"🔮 [Dynamic Fallback] Dynamically matched parameter '{param_name}' with value '{found_value}'")
+
                     complete_data[param_name] = found_value
             else:
-                complete_data = self.collected_data
+                complete_data = dict(self.collected_data)
+
+            # Ensure chat logs and formatted transcript are included in the webhook payload
+            complete_data["chat_logs"] = list(self.transcript)
+            complete_data["chatLogs"] = list(self.transcript)
+            complete_data["transcript"] = "\n".join(self.transcript)
 
             payload = {
                 "assistantId": self.assistant_id,

@@ -429,9 +429,12 @@ async def entrypoint(ctx: JobContext):
             logger.warning(
                 "Call start time was never recorded (participant may not have connected)"
             )
-        # 1. Tool-specific webhooks
-        tool_tasks = [h.send_to_webhook(is_final=True) for h in tool_handlers.values()]
-
+        # 1. Tool-specific webhooks - trigger IMMEDIATELY to avoid timeouts or aborts on abrupt hang-ups
+        tool_tasks = [h.send_to_webhook(is_final=True, session=session) for h in tool_handlers.values()]
+        if tool_tasks:
+            logger.info(f"🚀 Sending {len(tool_tasks)} tool-specific webhooks immediately...")
+            await asyncio.gather(*tool_tasks, return_exceptions=True)
+ 
         # 2. Transcript and Call Completion
         try:
             # Use session.history.to_dict() if available, fallback to chat_ctx
@@ -470,7 +473,7 @@ async def entrypoint(ctx: JobContext):
                 logger.info("DEBUG: Wrote history to d:/newfixed/debug_history.json")
             except Exception as e:
                 logger.error(f"DEBUG: Failed to write debug file: {e}")
-
+ 
             # Always send summary to update duration/status, even if history is empty
             fastapi_url = os.getenv("FASTAPI_BASE_URL", "http://localhost:8003")
             async with httpx.AsyncClient(timeout=5.0) as client:
@@ -509,9 +512,6 @@ async def entrypoint(ctx: JobContext):
                 )
         except Exception as e:
             logger.error(f"Persistence error: {e}")
-
-        if tool_tasks:
-            await asyncio.gather(*tool_tasks, return_exceptions=True)
 
     ctx.add_shutdown_callback(shutdown_cleanup)
 
