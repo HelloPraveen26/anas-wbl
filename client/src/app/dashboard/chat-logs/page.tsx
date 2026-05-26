@@ -1,7 +1,7 @@
 "use client";
 
 import { useState, useEffect, useRef, useCallback } from "react";
-import { MessageSquare, ChevronDown, ChevronUp } from "lucide-react";
+import { MessageSquare, ChevronDown, ChevronUp, Filter, RefreshCw } from "lucide-react";
 import { authManager } from "@/lib/auth";
 import { getApiBaseUrl } from "@/lib/api";
 
@@ -52,6 +52,13 @@ export default function ChatLogsPage() {
   const [currentPage, setCurrentPage] = useState(1);
   const [expandedLogs, setExpandedLogs] = useState<Set<string>>(new Set());
   const itemsPerPage = 10;
+
+  // Filter States
+  const [roomNameFilter, setRoomNameFilter] = useState("");
+  const [assistantFilter, setAssistantFilter] = useState("");
+  const [assistantPhoneFilter, setAssistantPhoneFilter] = useState("");
+  const [customerPhoneFilter, setCustomerPhoneFilter] = useState("");
+  const [isFiltersExpanded, setIsFiltersExpanded] = useState(true);
   const abortControllerRef = useRef<AbortController | null>(null);
   const isMountedRef = useRef(false);
   const lastRequestRef = useRef<string>("");
@@ -71,7 +78,7 @@ export default function ChatLogsPage() {
   const fetchChatLogs = useCallback(
     async (page: number = 1) => {
       // Build request key for deduplication
-      const requestKey = `chat-logs-${page}`;
+      const requestKey = `chat-logs-${page}-${roomNameFilter}-${assistantFilter}-${assistantPhoneFilter}-${customerPhoneFilter}`;
       const now = Date.now();
 
       // Check global cache first
@@ -124,6 +131,19 @@ export default function ChatLogsPage() {
             limit: itemsPerPage.toString(),
           });
 
+          if (roomNameFilter.trim()) {
+            params.append("roomName", roomNameFilter.trim());
+          }
+          if (assistantFilter.trim()) {
+            params.append("assistantName", assistantFilter.trim());
+          }
+          if (assistantPhoneFilter.trim()) {
+            params.append("assistantPhone", assistantPhoneFilter.trim());
+          }
+          if (customerPhoneFilter.trim()) {
+            params.append("customerPhone", customerPhoneFilter.trim());
+          }
+
           const url = `${getApiBaseUrl()}/chat-logs?${params.toString()}`;
           console.log("[ChatLogs] Fetching:", url);
 
@@ -172,8 +192,19 @@ export default function ChatLogsPage() {
 
       await requestPromise;
     },
-    [itemsPerPage],
+    [
+      itemsPerPage,
+      roomNameFilter,
+      assistantFilter,
+      assistantPhoneFilter,
+      customerPhoneFilter,
+    ],
   );
+
+  // Reset page to 1 when filters change
+  useEffect(() => {
+    setCurrentPage(1);
+  }, [roomNameFilter, assistantFilter, assistantPhoneFilter, customerPhoneFilter]);
 
   // Consolidated effect for fetching data
   useEffect(() => {
@@ -231,6 +262,13 @@ export default function ChatLogsPage() {
     );
   };
 
+  const clearFilters = () => {
+    setRoomNameFilter("");
+    setAssistantFilter("");
+    setAssistantPhoneFilter("");
+    setCustomerPhoneFilter("");
+  };
+
   const totalPages = pagination?.totalPages || 1;
 
   if (loading) {
@@ -277,6 +315,92 @@ export default function ChatLogsPage() {
             </p>
           </div>
         </div>
+      </div>
+
+      {/* Filters Card */}
+      <div className="bg-white rounded-xl border border-gray-200 shadow-sm overflow-hidden">
+        <button
+          onClick={() => setIsFiltersExpanded(!isFiltersExpanded)}
+          className="w-full px-6 py-4 flex items-center justify-between bg-white hover:bg-gray-50/50 transition-colors border-b border-gray-100"
+        >
+          <div className="flex items-center gap-2 text-gray-700 font-bold">
+            <Filter className="h-4 w-4 text-gray-500" />
+            <span className="text-sm font-semibold tracking-wide">Filters</span>
+          </div>
+          <ChevronDown
+            className={`h-5 w-5 text-gray-400 transition-transform duration-200 ${
+              isFiltersExpanded ? "transform rotate-180" : ""
+            }`}
+          />
+        </button>
+
+        {isFiltersExpanded && (
+          <div className="p-6 bg-white space-y-4 animate-in slide-in-from-top-2 duration-200">
+            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
+              <div>
+                <label className="block text-[11px] font-black text-gray-400 uppercase tracking-wider mb-2">
+                  Room Name
+                </label>
+                <input
+                  type="text"
+                  placeholder="Search session ID..."
+                  value={roomNameFilter}
+                  onChange={(e) => setRoomNameFilter(e.target.value)}
+                  className="w-full px-4 py-2 bg-white border border-gray-200 rounded-lg text-sm text-gray-800 focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-none transition-all placeholder-gray-400 font-medium"
+                />
+              </div>
+
+              <div>
+                <label className="block text-[11px] font-black text-gray-400 uppercase tracking-wider mb-2">
+                  Assistant
+                </label>
+                <input
+                  type="text"
+                  placeholder="Search assistant..."
+                  value={assistantFilter}
+                  onChange={(e) => setAssistantFilter(e.target.value)}
+                  className="w-full px-4 py-2 bg-white border border-gray-200 rounded-lg text-sm text-gray-800 focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-none transition-all placeholder-gray-400 font-medium"
+                />
+              </div>
+
+              <div>
+                <label className="block text-[11px] font-black text-gray-400 uppercase tracking-wider mb-2">
+                  Assistant Phone
+                </label>
+                <input
+                  type="text"
+                  placeholder="Search phone..."
+                  value={assistantPhoneFilter}
+                  onChange={(e) => setAssistantPhoneFilter(e.target.value)}
+                  className="w-full px-4 py-2 bg-white border border-gray-200 rounded-lg text-sm text-gray-800 focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-none transition-all placeholder-gray-400 font-medium"
+                />
+              </div>
+
+              <div>
+                <label className="block text-[11px] font-black text-gray-400 uppercase tracking-wider mb-2">
+                  Customer Phone
+                </label>
+                <input
+                  type="text"
+                  placeholder="Search phone..."
+                  value={customerPhoneFilter}
+                  onChange={(e) => setCustomerPhoneFilter(e.target.value)}
+                  className="w-full px-4 py-2 bg-white border border-gray-200 rounded-lg text-sm text-gray-800 focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-none transition-all placeholder-gray-400 font-medium"
+                />
+              </div>
+            </div>
+
+            <div className="flex justify-end pt-2 border-t border-gray-100">
+              <button
+                onClick={clearFilters}
+                className="flex items-center gap-2 px-4 py-2 text-xs font-semibold text-gray-500 hover:text-gray-700 bg-gray-50 hover:bg-gray-100 rounded-lg transition-all"
+              >
+                <RefreshCw className="h-3.5 w-3.5" />
+                Clear Filters
+              </button>
+            </div>
+          </div>
+        )}
       </div>
 
       {/* Chat Logs List */}

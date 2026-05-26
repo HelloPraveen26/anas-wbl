@@ -428,7 +428,7 @@ export default function DashboardOverview() {
                 </h3>
 
                 <ResponsiveContainer width="100%" height={300}>
-                  <AreaChart data={mockData.callsVolume}>
+                  <AreaChart data={metrics?.callsVolume || []}>
                     <CartesianGrid strokeDasharray="3 3" />
                     <XAxis dataKey="date" />
                     <YAxis />

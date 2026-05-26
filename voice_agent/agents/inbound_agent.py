@@ -459,9 +459,23 @@ async def entrypoint(ctx: JobContext):
             else:
                 logger.warning("⚠️ Could not find session.history or session.chat_ctx")
                 history_items = []
+
+            # 🆕 Dynamic injection of dynamically collected tool parameters to history_items so backend saves it
+            for h in tool_handlers.values():
+                if hasattr(h, "collected_data") and h.collected_data:
+                    # Clean up metadata fields
+                    clean_collected = {k: v for k, v in h.collected_data.items() if k not in ["chat_logs", "chatLogs", "transcript"]}
+                    if clean_collected:
+                        logger.info(f"Injecting collected tool parameters into history: {clean_collected}")
+                        history_items.append({
+                            "id": f"collected_tool_{int(time.time()*1000)}",
+                            "type": "function_call",
+                            "name": h.tool_name,
+                            "arguments": json.dumps(clean_collected),
+                            "role": "tool"
+                        })
             # Write to temp file for debugging since terminal is not working
             try:
-                import json
                 with open("./debug_history.json", "w") as f:
                     json.dump({
                         "session_type": str(type(session)),

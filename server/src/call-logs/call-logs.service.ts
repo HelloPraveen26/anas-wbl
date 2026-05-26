@@ -44,7 +44,18 @@ export class CallLogsService {
     userId: string,
     query: CallLogsQueryDto,
   ): Promise<{ data: CallLog[]; total: number }> {
-    const { page = 1, limit = 50, type, callStatus } = query;
+    const {
+      page = 1,
+      limit = 50,
+      type,
+      callStatus,
+      customerPhone,
+      assistant,
+      fromDate,
+      toDate,
+      roomName,
+      export: isExport,
+    } = query;
     const skip = (page - 1) * limit;
 
     const queryBuilder = this.callLogRepo
@@ -58,14 +69,55 @@ export class CallLogsService {
     }
 
     if (callStatus) {
-      queryBuilder.andWhere("callLog.callStatus = :callStatus", { callStatus });
+      if (callStatus === "in-progress" || callStatus.toLowerCase() === "in progress") {
+        queryBuilder.andWhere("LOWER(callLog.callStatus) IN (:...statuses)", {
+          statuses: ["in-progress", "in progress"],
+        });
+      } else {
+        queryBuilder.andWhere("LOWER(callLog.callStatus) = LOWER(:callStatus)", {
+          callStatus,
+        });
+      }
+    }
+
+    if (customerPhone) {
+      queryBuilder.andWhere("callLog.customerPhone LIKE :customerPhone", {
+        customerPhone: `%${customerPhone}%`,
+      });
+    }
+
+    if (assistant) {
+      queryBuilder.andWhere("LOWER(assistant.name) LIKE LOWER(:assistant)", {
+        assistant: `%${assistant}%`,
+      });
+    }
+
+    if (roomName) {
+      queryBuilder.andWhere(
+        "(LOWER(callLog.roomName) LIKE LOWER(:roomName) OR LOWER(callLog.sessionId) LIKE LOWER(:roomName))",
+        { roomName: `%${roomName}%` },
+      );
+    }
+
+    if (fromDate) {
+      const start = new Date(fromDate);
+      start.setHours(0, 0, 0, 0);
+      queryBuilder.andWhere("callLog.startTime >= :start", { start });
+    }
+
+    if (toDate) {
+      const end = new Date(toDate);
+      end.setHours(23, 59, 59, 999);
+      queryBuilder.andWhere("callLog.startTime <= :end", { end });
     }
 
     // Order by creation date (newest first)
     queryBuilder.orderBy("callLog.createdAt", "DESC");
 
-    // Apply pagination
-    queryBuilder.skip(skip).take(limit);
+    // Apply pagination only if not exporting
+    if (!isExport) {
+      queryBuilder.skip(skip).take(limit);
+    }
 
     const [data, total] = await queryBuilder.getManyAndCount();
 

@@ -25,7 +25,23 @@ interface Transaction {
     status: string;
     txnid: string;
     mihpayid?: string;
+    paymentSource?: string;
 }
+
+// Helper to load Razorpay checkout script dynamically
+const loadRazorpayScript = () => {
+    return new Promise((resolve) => {
+        if (typeof window !== 'undefined' && (window as any).Razorpay) {
+            resolve(true);
+            return;
+        }
+        const script = document.createElement('script');
+        script.src = 'https://checkout.razorpay.com/v1/checkout.js';
+        script.onload = () => resolve(true);
+        script.onerror = () => resolve(false);
+        document.body.appendChild(script);
+    });
+};
 
 // Separate component that uses useSearchParams (must be wrapped in Suspense)
 function WalletContent() {
@@ -94,18 +110,70 @@ function WalletContent() {
             const token = authManager.getToken();
             if (!token) throw new Error('Not authenticated');
 
-            // Call backend to create PayU payment
+            // Call backend to create payment
             const res = await api.createPayment(token, amount) as any;
 
-            // Backend returns { success, message, txnid, paymentUrl, formData } at root level
-            const paymentUrl = res.paymentUrl || res.data?.paymentUrl;
-            const formData = res.formData || res.data?.formData;
+            const paymentData = res.data || res;
+            const paymentUrl = paymentData.paymentUrl;
+            const formData = paymentData.formData;
 
             if (!res.success || !paymentUrl || !formData) {
                 throw new Error(res.message || 'Failed to initiate payment');
             }
 
-            // Build and auto-submit a hidden form to PayU
+            // Handle Razorpay Modal Checkout
+            if (paymentUrl === 'razorpay') {
+                const isLoaded = await loadRazorpayScript();
+                if (!isLoaded) {
+                    throw new Error('Failed to load Razorpay SDK. Please check your internet connection.');
+                }
+
+                const options = {
+                    key: formData.key,
+                    amount: formData.amount,
+                    currency: formData.currency,
+                    name: formData.name || 'Recover Agent',
+                    description: formData.description || 'Wallet Top Up',
+                    order_id: formData.orderId,
+                    handler: async function (response: any) {
+                        setIsProcessing(true);
+                        try {
+                            const verifyRes = await api.verifyRazorpayPayment(token, {
+                                razorpay_payment_id: response.razorpay_payment_id,
+                                razorpay_order_id: response.razorpay_order_id,
+                                razorpay_signature: response.razorpay_signature,
+                                txnid: paymentData.txnid,
+                            });
+                            if (verifyRes.success) {
+                                setPaymentStatus('success');
+                                fetchWalletData();
+                            } else {
+                                setPaymentStatus('failed');
+                            }
+                        } catch (err: any) {
+                            setError(err.message || 'Payment verification failed.');
+                            setPaymentStatus('failed');
+                        } finally {
+                            setIsProcessing(false);
+                        }
+                    },
+                    prefill: formData.prefill,
+                    theme: {
+                        color: '#0d9488', // teal-600
+                    },
+                    modal: {
+                        ondismiss: function () {
+                            setIsProcessing(false);
+                        }
+                    }
+                };
+
+                const rzp = new (window as any).Razorpay(options);
+                rzp.open();
+                return;
+            }
+
+            // Fallback: Build and auto-submit a hidden form (for PayU or others)
             const form = document.createElement('form');
             form.method = 'POST';
             form.action = paymentUrl;
@@ -219,7 +287,7 @@ function WalletContent() {
                                                 <ArrowUpRight size={24} />
                                             </div>
                                             <div>
-                                                <p className="font-bold text-gray-900">Top-up via PayU</p>
+                                                <p className="font-bold text-gray-900">Top-up via {tx.paymentSource ? (tx.paymentSource === 'payu' ? 'PayU' : tx.paymentSource.charAt(0).toUpperCase() + tx.paymentSource.slice(1)) : 'Razorpay'}</p>
                                                 <p className="text-sm text-gray-400 font-medium">
                                                     {new Date(tx.createdAt).toLocaleString('en-IN')}
                                                     {tx.txnid && <span className="ml-2 text-gray-300">· {tx.txnid}</span>}
@@ -288,7 +356,7 @@ function WalletContent() {
                                 {isProcessing ? (
                                     <>
                                         <Loader2 className="animate-spin" size={20} />
-                                        Redirecting to PayU...
+                                        Processing Payment...
                                     </>
                                 ) : (
                                     <>
@@ -301,21 +369,13 @@ function WalletContent() {
 
                         <div className="mt-8 pt-6 border-t border-white/10">
                             <p className="text-xs text-center text-gray-500 font-medium">
-                                Secured via PayU Payment Gateway.
-                                You will be redirected to PayU to complete payment.
+                                Secured via Razorpay Payment Gateway.
+                                Complete payment via Razorpay secure checkout.
                             </p>
                         </div>
                     </div>
 
-                    <div className="bg-white rounded-3xl p-8 border border-gray-100 shadow-sm">
-                        <h3 className="font-bold text-gray-900 mb-4 flex items-center gap-2">
-                            <AlertCircle size={18} className="text-teal-500" />
-                            Whitelabel Policy
-                        </h3>
-                        <p className="text-sm text-gray-500 leading-relaxed font-medium">
-                            Balance topped up here is added to your Master Hub account. This balance is used when you provision credits to your sub-users.
-                        </p>
-                    </div>
+                    
                 </div>
             </div>
         </div>

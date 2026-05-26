@@ -19,16 +19,33 @@ export class DashboardService {
       .createQueryBuilder('callLog')
       .where('callLog.userId = :userId', { userId });
 
-    // Apply date filters if provided
+    // Determine query date bounds
+    let filterStart = new Date();
+    filterStart.setDate(filterStart.getDate() - 7);
+    filterStart.setHours(0, 0, 0, 0);
+
+    let filterEnd = new Date();
+    filterEnd.setHours(23, 59, 59, 999);
+
     if (query.startDate) {
+      filterStart = new Date(query.startDate);
       queryBuilder.andWhere('callLog.createdAt >= :startDate', {
-        startDate: new Date(query.startDate),
+        startDate: filterStart,
+      });
+    } else {
+      queryBuilder.andWhere('callLog.createdAt >= :startDate', {
+        startDate: filterStart,
       });
     }
 
     if (query.endDate) {
+      filterEnd = new Date(query.endDate);
       queryBuilder.andWhere('callLog.createdAt <= :endDate', {
-        endDate: new Date(query.endDate),
+        endDate: filterEnd,
+      });
+    } else {
+      queryBuilder.andWhere('callLog.createdAt <= :endDate', {
+        endDate: filterEnd,
       });
     }
 
@@ -43,10 +60,49 @@ export class DashboardService {
     const averageTalkTime = parseFloat(result.averageTalkTime) || 0;
     const totalTalkTime = parseFloat(result.totalTalkTime) || 0;
 
+    // Query individual call logs to build daily volume breakdown
+    const logs = await this.callLogRepo
+      .createQueryBuilder('callLog')
+      .select(['callLog.createdAt', 'callLog.type'])
+      .where('callLog.userId = :userId', { userId })
+      .andWhere('callLog.createdAt >= :startDate', { startDate: filterStart })
+      .andWhere('callLog.createdAt <= :endDate', { endDate: filterEnd })
+      .orderBy('callLog.createdAt', 'ASC')
+      .getMany();
+
+    // Populate dailyMap with all dates in the range to ensure zero counts are included
+    const dailyMap = new Map<string, { inbound: number; outbound: number }>();
+    const temp = new Date(filterStart);
+    while (temp <= filterEnd) {
+      const dateStr = temp.toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
+      dailyMap.set(dateStr, { inbound: 0, outbound: 0 });
+      temp.setDate(temp.getDate() + 1);
+    }
+
+    for (const log of logs) {
+      const logDate = new Date(log.createdAt);
+      const dateStr = logDate.toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
+      
+      const counts = dailyMap.get(dateStr) || { inbound: 0, outbound: 0 };
+      if (log.type === 'inbound') {
+        counts.inbound++;
+      } else if (log.type === 'outbound') {
+        counts.outbound++;
+      }
+      dailyMap.set(dateStr, counts);
+    }
+
+    const callsVolume = Array.from(dailyMap.entries()).map(([date, counts]) => ({
+      date,
+      inbound: counts.inbound,
+      outbound: counts.outbound,
+    }));
+
     return new DashboardMetricsResponseDto(
       totalCalls,
       averageTalkTime,
       totalTalkTime,
+      callsVolume,
     );
   }
 }

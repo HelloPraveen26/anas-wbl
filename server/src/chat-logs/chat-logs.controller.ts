@@ -7,6 +7,8 @@ import {
   HttpStatus,
   UseInterceptors,
   ClassSerializerInterceptor,
+  Param,
+  NotFoundException,
 } from "@nestjs/common";
 import {
   ApiTags,
@@ -117,5 +119,35 @@ export class ChatLogsController {
       query.limit || 10,
       total,
     );
+  }
+
+  @Get("by-call-log/:callLogId")
+  @UseGuards(JwtAuthGuard)
+  @ApiBearerAuth("JWT-auth")
+  @ApiOperation({
+    summary: "Get chat log by call log ID",
+    description: "Retrieve a specific chat log by its associated call log ID.",
+  })
+  @ApiResponse({
+    status: HttpStatus.OK,
+    description: "Chat log retrieved successfully",
+    type: ChatLogResponseDto,
+  })
+  @ApiResponse({
+    status: HttpStatus.NOT_FOUND,
+    description: "Chat log not found for the given call log ID",
+  })
+  async getByCallLogId(
+    @Param("callLogId") callLogId: string,
+    @Request() req,
+  ): Promise<ChatLogResponseDto> {
+    const chatLog = await this.chatLogsService.findByCallLogId(
+      callLogId,
+      req.user.id,
+    );
+    if (!chatLog) {
+      throw new NotFoundException("Chat log not found");
+    }
+    return new ChatLogResponseDto(chatLog);
   }
 }

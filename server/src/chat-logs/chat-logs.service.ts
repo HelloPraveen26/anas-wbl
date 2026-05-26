@@ -21,7 +21,7 @@ export class ChatLogsService {
     userId: string,
     query: ChatLogsQueryDto,
   ): Promise<{ data: ChatLog[]; total: number }> {
-    const { page = 1, limit = 10 } = query;
+    const { page = 1, limit = 10, roomName, assistantName, assistantPhone, customerPhone } = query;
     const skip = (page - 1) * limit;
 
     const queryBuilder = this.chatLogsRepository
@@ -29,6 +29,30 @@ export class ChatLogsService {
       .leftJoinAndSelect("chatLog.callLog", "callLog")
       .leftJoinAndSelect("callLog.assistant", "assistant")
       .where("callLog.userId = :userId", { userId });
+
+    if (roomName) {
+      queryBuilder.andWhere("chatLog.roomName ILIKE :roomName", {
+        roomName: `%${roomName}%`,
+      });
+    }
+
+    if (assistantName) {
+      queryBuilder.andWhere("assistant.name ILIKE :assistantName", {
+        assistantName: `%${assistantName}%`,
+      });
+    }
+
+    if (assistantPhone) {
+      queryBuilder.andWhere("callLog.assistantPhone ILIKE :assistantPhone", {
+        assistantPhone: `%${assistantPhone}%`,
+      });
+    }
+
+    if (customerPhone) {
+      queryBuilder.andWhere("callLog.customerPhone ILIKE :customerPhone", {
+        customerPhone: `%${customerPhone}%`,
+      });
+    }
 
     // Order by creation date (newest first)
     queryBuilder.orderBy("chatLog.createdAt", "DESC");
@@ -39,5 +63,15 @@ export class ChatLogsService {
     const [data, total] = await queryBuilder.getManyAndCount();
 
     return { data, total };
+  }
+
+  async findByCallLogId(callLogId: string, userId: string): Promise<ChatLog> {
+    return this.chatLogsRepository
+      .createQueryBuilder("chatLog")
+      .leftJoinAndSelect("chatLog.callLog", "callLog")
+      .leftJoinAndSelect("callLog.assistant", "assistant")
+      .where("chatLog.callLogId = :callLogId", { callLogId })
+      .andWhere("callLog.userId = :userId", { userId })
+      .getOne();
   }
 }

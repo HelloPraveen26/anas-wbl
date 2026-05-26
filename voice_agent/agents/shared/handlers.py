@@ -286,6 +286,8 @@ class DynamicToolHandler:
                                     found_value = match.group(1).strip()
                                     logger.info(f"🔮 [Dynamic Fallback] Dynamically matched parameter '{param_name}' with value '{found_value}'")
 
+                    if found_value:
+                        self.collected_data[param_name] = found_value
                     complete_data[param_name] = found_value
             else:
                 complete_data = dict(self.collected_data)

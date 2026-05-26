@@ -1,6 +1,6 @@
 import { ApiPropertyOptional } from '@nestjs/swagger';
 import { Transform, Type } from 'class-transformer';
-import { IsOptional, IsInt, Min, Max } from 'class-validator';
+import { IsOptional, IsInt, Min, Max, IsString } from 'class-validator';
 
 export class ChatLogsQueryDto {
   @ApiPropertyOptional({
@@ -30,4 +30,36 @@ export class ChatLogsQueryDto {
   @Max(10)
   @Transform(({ value }) => Math.min(parseInt(value) || 10, 10))
   limit?: number = 10;
+
+  @ApiPropertyOptional({
+    description: 'Filter by room name (fuzzy)',
+    example: 'sip-d27042ad'
+  })
+  @IsOptional()
+  @IsString()
+  roomName?: string;
+
+  @ApiPropertyOptional({
+    description: 'Filter by assistant name (fuzzy)',
+    example: 'Default Assistant'
+  })
+  @IsOptional()
+  @IsString()
+  assistantName?: string;
+
+  @ApiPropertyOptional({
+    description: 'Filter by assistant phone number (exact or fuzzy)',
+    example: '+917943446719'
+  })
+  @IsOptional()
+  @IsString()
+  assistantPhone?: string;
+
+  @ApiPropertyOptional({
+    description: 'Filter by customer phone number (exact or fuzzy)',
+    example: '+919361363667'
+  })
+  @IsOptional()
+  @IsString()
+  customerPhone?: string;
 }

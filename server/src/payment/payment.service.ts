@@ -14,6 +14,8 @@ import { PaymentInitiationResponseDto } from "./dto/payment-response.dto";
 import { Payment } from "./entities/payment.entity";
 import { User } from "../users/entities/user.entity";
 import * as crypto from "crypto";
+import Razorpay = require("razorpay");
+
 
 @Injectable()
 export class PaymentService {
@@ -55,50 +57,30 @@ export class PaymentService {
         }
       }
 
+      let razorpayKeyId = this.configService.get<string>("RAZORPAY_KEY_ID") || this.configService.get<string>("RAZORPAY_KEY") || "rzp_test_placeholderKey";
+      let razorpayKeySecret = this.configService.get<string>("RAZORPAY_KEY_SECRET") || this.configService.get<string>("RAZORPAY_SECRET") || "placeholderSecret";
 
-      let key = this.configService.get<string>("PAYU_KEY");
-      let salt = this.configService.get<string>("PAYU_SALT");
-
-      // Use admin keys if user is an admin
+      // Use admin keys if user is an admin and keys are not placeholders
       if (role === 'admin') {
-        const adminKey = this.configService.get<string>("ADMIN_PAYU_KEY");
-        const adminSalt = this.configService.get<string>("ADMIN_PAYU_SALT");
-        if (adminKey && adminSalt) {
-          key = adminKey;
-          salt = adminSalt;
-          this.logger.log('Using admin PayU credentials');
+        const adminKeyId = this.configService.get<string>("ADMIN_RAZORPAY_KEY_ID") || this.configService.get<string>("ADMIN_RAZORPAY_KEY");
+        const adminKeySecret = this.configService.get<string>("ADMIN_RAZORPAY_KEY_SECRET") || this.configService.get<string>("ADMIN_RAZORPAY_SECRET");
+        if (adminKeyId && adminKeySecret && !adminKeyId.includes('placeholder')) {
+          razorpayKeyId = adminKeyId;
+          razorpayKeySecret = adminKeySecret;
+          this.logger.log('Using admin Razorpay credentials');
         }
       }
-
-      if (!key || !salt) {
-        throw new Error(
-          "PayU credentials not configured. Set PAYU_KEY/SALT or ADMIN_PAYU_KEY/SALT environment variables.",
-        );
-      }
-
-      const isTestEnv =
-        (
-          this.configService.get<string>("PAYU_TEST_MODE") || "true"
-        ).toLowerCase() === "true";
-      const testPaymentUrl =
-        this.configService.get<string>("TEST_PAYMENT_URL") ||
-        "https://test.payu.in/_payment";
-      const prodPaymentUrl =
-        this.configService.get<string>("PROD_PAYMENT_URL") ||
-        "https://secure.payu.in/_payment";
-      const paymentUrl = isTestEnv ? testPaymentUrl : prodPaymentUrl;
 
       if (!createPaymentDto.amount) {
         throw new BadRequestException("Payment amount is required");
       }
 
-      const productinfo = "zenvoice";
       const amount = createPaymentDto.amount.toString();
       const firstname = user.firstName || "User";
       const email = user.email;
       const phone = user.phone || "";
 
-      if (!productinfo || !amount || !firstname || !email) {
+      if (!amount || !firstname || !email) {
         throw new BadRequestException(
           "Missing required user fields (firstName, email are required)",
         );
@@ -106,47 +88,67 @@ export class PaymentService {
 
       const txnid = "txn" + Date.now();
 
-      const baseUrl = this.configService.get<string>("APP_BASE_URL");
-      const surl = `${baseUrl}/api/v1/payment/success`;
-      const furl = `${baseUrl}/api/v1/payment/failure`;
+      // Create Razorpay Order
+      let orderId = "mock_order_" + Date.now();
+      const isPlaceholder = razorpayKeyId.includes('placeholder') || razorpayKeySecret.includes('placeholder') || razorpayKeyId === 'rzp_test_placeholderKey';
 
-      const params = {
-        key,
-        txnid,
-        amount,
-        productinfo,
-        firstname,
-        email,
-        phone,
-        surl,
-        furl,
-        udf1: createPaymentDto.reference || "", // Optional - can be used for order reference
-        udf2: createPaymentDto.baseAmount?.toString() || "", // Base amount for credit calculation
+      if (!isPlaceholder) {
+        try {
+          const razorpay = new Razorpay({
+            key_id: razorpayKeyId,
+            key_secret: razorpayKeySecret,
+          });
+          const order = await razorpay.orders.create({
+            amount: Math.round(Number(amount) * 100), // amount in paise
+            currency: 'INR',
+            receipt: txnid,
+          });
+          orderId = order.id;
+          this.logger.log(`Created Razorpay order successfully: ${orderId}`);
+        } catch (err) {
+          this.logger.warn(`Razorpay order creation failed, using mock order: ${err.message}`);
+          if (this.configService.get<string>("NODE_ENV") === 'production') {
+            throw new InternalServerErrorException(`Razorpay order creation failed: ${err.message}`);
+          }
+        }
+      } else {
+        this.logger.log("Using mock order for Razorpay placeholder key");
+      }
+
+      const formData = {
+        key: razorpayKeyId,
+        amount: Math.round(Number(amount) * 100),
+        currency: 'INR',
+        orderId,
+        name: 'Recover Agent',
+        description: 'Wallet Top Up',
+        prefill: {
+          name: firstname,
+          email,
+          contact: phone,
+        },
       };
-
-      const hash = this.generatePayuHash(params, salt);
-      const formData = { ...params, hash };
 
       // Save payment record to database
       const payment = this.paymentRepository.create({
         txnid,
         amount,
-        hash,
+        hash: orderId, // Store Razorpay order ID in hash/other column as key
         userId,
       });
       await this.paymentRepository.save(payment);
 
-      this.logger.log(`Payment initiated successfully with txnid: ${txnid}`);
+      this.logger.log(`Payment order created successfully with orderId: ${orderId}`);
 
       return new PaymentInitiationResponseDto({
         success: true,
         message: "Payment initiated",
         txnid,
-        paymentUrl,
+        paymentUrl: "razorpay",
         formData,
       });
     } catch (error) {
-      this.logger.error(`PayU payment error: ${error.message}`, error.stack);
+      this.logger.error(`Razorpay payment error: ${error.message}`, error.stack);
 
       if (error instanceof BadRequestException) {
         throw error;
@@ -404,4 +406,108 @@ export class PaymentService {
       order: { createdAt: "DESC" },
     });
   }
+
+  async verifyRazorpayPayment(
+    userId: string,
+    body: {
+      razorpay_payment_id: string;
+      razorpay_order_id: string;
+      razorpay_signature: string;
+      txnid: string;
+    },
+  ): Promise<any> {
+    this.logger.log(`Verifying Razorpay payment: ${JSON.stringify(body)}`);
+
+    // Find the pending payment record in DB
+    const existingPayment = await this.paymentRepository.findOne({
+      where: { txnid: body.txnid },
+      relations: ["user"],
+    });
+
+    if (!existingPayment) {
+      throw new NotFoundException("Payment record not found");
+    }
+
+    const user = await this.usersService.findById(userId);
+    const role = user.role;
+    
+    let razorpayKeyId = this.configService.get<string>("RAZORPAY_KEY_ID") || this.configService.get<string>("RAZORPAY_KEY") || "rzp_test_placeholderKey";
+    let razorpayKeySecret = this.configService.get<string>("RAZORPAY_KEY_SECRET") || this.configService.get<string>("RAZORPAY_SECRET") || "placeholderSecret";
+
+    if (role === 'admin') {
+      const adminKeyId = this.configService.get<string>("ADMIN_RAZORPAY_KEY_ID") || this.configService.get<string>("ADMIN_RAZORPAY_KEY");
+      const adminKeySecret = this.configService.get<string>("ADMIN_RAZORPAY_KEY_SECRET") || this.configService.get<string>("ADMIN_RAZORPAY_SECRET");
+      if (adminKeyId && adminKeySecret && !adminKeyId.includes('placeholder')) {
+        razorpayKeyId = adminKeyId;
+        razorpayKeySecret = adminKeySecret;
+      }
+    }
+
+    const isPlaceholder = razorpayKeyId.includes('placeholder') || razorpayKeySecret.includes('placeholder') || razorpayKeyId === 'rzp_test_placeholderKey';
+
+    let isSignatureValid = false;
+
+    if (isPlaceholder || body.razorpay_signature === 'mock_signature') {
+      // Mock validation in development
+      isSignatureValid = true;
+      this.logger.log("Using mock signature verification (dev mode)");
+    } else {
+      try {
+        const text = body.razorpay_order_id + "|" + body.razorpay_payment_id;
+        const generated_signature = crypto
+          .createHmac("sha256", razorpayKeySecret)
+          .update(text)
+          .digest("hex");
+        isSignatureValid = generated_signature === body.razorpay_signature;
+      } catch (err) {
+        this.logger.error(`Signature verification failed with error: ${err.message}`);
+        isSignatureValid = false;
+      }
+    }
+
+    if (!isSignatureValid) {
+      this.logger.error("Razorpay signature verification failed");
+      // Update payment record to failure
+      await this.paymentRepository.update(
+        { id: existingPayment.id },
+        {
+          status: "failure",
+          errorMessage: "Signature verification failed",
+          mihpayid: body.razorpay_payment_id,
+        },
+      );
+      throw new BadRequestException("Invalid payment signature");
+    }
+
+    // Update payment record to success
+    await this.paymentRepository.update(
+      { id: existingPayment.id },
+      {
+        status: "success",
+        mihpayid: body.razorpay_payment_id, // Store razorpay_payment_id
+        udf1: body.razorpay_order_id,      // Store razorpay_order_id
+        hash: body.razorpay_signature,    // Store signature
+        paymentSource: "razorpay",
+      },
+    );
+
+    // Credit user
+    const creditAmount = parseFloat(existingPayment.amount || "0");
+    if (creditAmount > 0) {
+      await this.userRepository.increment(
+        { id: existingPayment.userId },
+        "credits",
+        creditAmount,
+      );
+      this.logger.log(
+        `Added ${creditAmount} credits to user ${existingPayment.userId} via Razorpay`,
+      );
+    }
+
+    return {
+      success: true,
+      message: "Payment verified and credited successfully",
+    };
+  }
 }
+

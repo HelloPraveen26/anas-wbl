@@ -168,16 +168,38 @@ export class WebhooksController {
         const processedHistory = historyItems
           .filter(
             (item) =>
-              item.role !== undefined &&
-              item.content !== undefined,
+              (item.role !== undefined && item.content !== undefined) ||
+              item.arguments !== undefined ||
+              item.name !== undefined ||
+              item.type === "function_call" ||
+              item.type === "tool_call",
           )
-          .map((item) => ({
-            role: item.role,
-            content: Array.isArray(item.content)
-              ? item.content.join(" ")
-              : item.content,
-            interrupted: item.interrupted ?? false,
-          }));
+          .map((item) => {
+            if (
+              item.arguments !== undefined ||
+              item.name !== undefined ||
+              item.type === "function_call" ||
+              item.type === "tool_call"
+            ) {
+              return {
+                role: "tool",
+                type: item.type || "function_call",
+                name: item.name || "",
+                arguments: item.arguments || "",
+                output: item.output || "",
+                content: item.output || "",
+                interrupted: false,
+              };
+            }
+            return {
+              role: item.role,
+              type: "message",
+              content: Array.isArray(item.content)
+                ? item.content.join(" ")
+                : item.content,
+              interrupted: item.interrupted ?? false,
+            };
+          });
 
         this.logger.log(
           `📊 Processed history count: ${processedHistory.length}`,
@@ -206,10 +228,25 @@ export class WebhooksController {
           finalStatus = "unanswered";
         }
 
-        // 💰 Calculate cost ONLY for completed calls
+        // 💰 Deduct usage based on user specific perminute charge
         let costInRupees = 0;
         if (finalStatus === "completed") {
-          costInRupees = (durationInSeconds * 3.85) / 60;
+          try {
+            costInRupees = await this.usersService.deductUsage(
+              callLog.userId,
+              durationInSeconds,
+            );
+            this.logger.log(
+              `✅ Deducted usage from user ${callLog.userId}. Cost: ₹${costInRupees.toFixed(4)}`,
+            );
+          } catch (creditError) {
+            this.logger.error(
+              `❌ Error deducting credits from user ${callLog.userId}: ${creditError.message}`,
+            );
+            // Fallback calculation using a default rate of 5.00 if deductUsage fails
+            const minutesUsed = durationInSeconds / 60;
+            costInRupees = minutesUsed * 5.00;
+          }
         }
 
         await this.callLogsService.update(callLog.id, {
@@ -223,28 +260,6 @@ export class WebhooksController {
         this.logger.log(
           `${finalStatus === "completed" ? "✅" : "⚠️"} Updated call log ${callLog.id} with duration: ${durationInSeconds}s, cost: ₹${costInRupees.toFixed(4)}, status: ${finalStatus}`,
         );
-
-        if (finalStatus === "completed") {
-          try {
-            const user = await this.usersService.findById(callLog.userId);
-            const currentCredits = Number(user.credits);
-            const newCredits = parseFloat(
-              (currentCredits - costInRupees).toFixed(2),
-            );
-
-            await this.usersService.update(callLog.userId, {
-              credits: newCredits,
-            });
-
-            this.logger.log(
-              `✅ Deducted ₹${costInRupees.toFixed(4)} from user ${callLog.userId}. Credits: ₹${currentCredits.toFixed(4)} → ₹${newCredits.toFixed(4)}`,
-            );
-          } catch (creditError) {
-            this.logger.error(
-              `❌ Error deducting credits from user ${callLog.userId}: ${creditError.message}`,
-            );
-          }
-        }
 
         if (processedHistory.length > 0) {
           try {

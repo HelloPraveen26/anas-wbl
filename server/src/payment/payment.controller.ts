@@ -97,6 +97,26 @@ export class PaymentController {
     };
   }
 
+  @Post("verify-razorpay")
+  @UseGuards(JwtAuthGuard)
+  @ApiBearerAuth("JWT-auth")
+  @ApiOperation({
+    summary: "Verify Razorpay payment signature and credit user",
+    description: "Verify payment signature from Razorpay checkout modal and credit user account",
+  })
+  async verifyRazorpayPayment(
+    @Request() req,
+    @Body() body: {
+      razorpay_payment_id: string;
+      razorpay_order_id: string;
+      razorpay_signature: string;
+      txnid: string;
+    },
+  ): Promise<any> {
+    this.logger.log('💰 verify-razorpay request for txnid: ' + body.txnid);
+    return this.paymentService.verifyRazorpayPayment(req.user.id, body);
+  }
+
   @Post("success")
   async handlePaymentSuccess(
     @Body() body: any,

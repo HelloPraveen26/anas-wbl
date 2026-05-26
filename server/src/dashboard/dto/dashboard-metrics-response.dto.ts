@@ -36,12 +36,25 @@ export class DashboardMetricsResponseDto {
   })
   totalTalkTimeFormatted: string;
 
-  constructor(totalCalls: number, averageTalkTime: number, totalTalkTime: number) {
+  @ApiProperty({
+    description: 'Daily calls volume breakdown',
+    example: [{ date: 'May 26', inbound: 5, outbound: 10 }],
+    type: Array,
+  })
+  callsVolume: Array<{ date: string; inbound: number; outbound: number }>;
+
+  constructor(
+    totalCalls: number,
+    averageTalkTime: number,
+    totalTalkTime: number,
+    callsVolume?: Array<{ date: string; inbound: number; outbound: number }>,
+  ) {
     this.totalCalls = totalCalls;
     this.averageTalkTime = Math.round(averageTalkTime * 100) / 100; // Round to 2 decimal places
     this.totalTalkTime = totalTalkTime;
     this.averageTalkTimeFormatted = this.formatDuration(averageTalkTime);
     this.totalTalkTimeFormatted = this.formatDuration(totalTalkTime);
+    this.callsVolume = callsVolume || [];
   }
 
   private formatDuration(seconds: number): string {

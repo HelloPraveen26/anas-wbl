@@ -46,4 +46,47 @@ export class CallLogsQueryDto {
   })
   @IsOptional()
   callStatus?: string;
+
+  @ApiPropertyOptional({
+    description: 'Filter by customer phone number (partial match)',
+    example: '+919876543210'
+  })
+  @IsOptional()
+  customerPhone?: string;
+
+  @ApiPropertyOptional({
+    description: 'Filter by assistant name (partial match)',
+    example: 'Support'
+  })
+  @IsOptional()
+  assistant?: string;
+
+  @ApiPropertyOptional({
+    description: 'Filter by start date (YYYY-MM-DD)',
+    example: '2026-05-01'
+  })
+  @IsOptional()
+  fromDate?: string;
+
+  @ApiPropertyOptional({
+    description: 'Filter by end date (YYYY-MM-DD)',
+    example: '2026-05-31'
+  })
+  @IsOptional()
+  toDate?: string;
+
+  @ApiPropertyOptional({
+    description: 'Filter by room name or session ID (partial match)',
+    example: 'sip-115b47b4'
+  })
+  @IsOptional()
+  roomName?: string;
+
+  @ApiPropertyOptional({
+    description: 'If true, returns all matching records without pagination for export',
+    example: false
+  })
+  @IsOptional()
+  @Transform(({ value }) => value === 'true' || value === true)
+  export?: boolean;
 }
