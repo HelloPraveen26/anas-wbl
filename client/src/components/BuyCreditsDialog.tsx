@@ -5,7 +5,6 @@ import { Button } from "@/components/ui/button";
 import {
   Dialog,
   DialogContent,
-  DialogDescription,
   DialogFooter,
   DialogHeader,
   DialogTitle,
@@ -26,6 +25,20 @@ interface BuyCreditsDialogProps {
   user?: UserType | null;
 }
 
+// Load Razorpay checkout script dynamically
+const loadRazorpayScript = (): Promise<boolean> =>
+  new Promise((resolve) => {
+    if (typeof window !== "undefined" && (window as any).Razorpay) {
+      resolve(true);
+      return;
+    }
+    const s = document.createElement("script");
+    s.src = "https://checkout.razorpay.com/v1/checkout.js";
+    s.onload = () => resolve(true);
+    s.onerror = () => resolve(false);
+    document.body.appendChild(s);
+  });
+
 export function BuyCreditsDialog({
   trigger,
   onSuccess,
@@ -36,6 +49,7 @@ export function BuyCreditsDialog({
   const [amount, setAmount] = useState("");
   const [isLoading, setIsLoading] = useState(false);
   const [error, setError] = useState("");
+  const [gateway, setGateway] = useState<"razorpay" | "payu">("razorpay");
 
   const getAuthHeaders = () => {
     const token = authManager.getToken();
@@ -47,28 +61,22 @@ export function BuyCreditsDialog({
 
   const calculateTotal = (baseAmount: number) => {
     const gst = Math.round(baseAmount * 0.18);
-    return {
-      gst,
-      total: baseAmount + gst
-    };
+    return { gst, total: baseAmount + gst };
   };
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setError("");
 
-    // Validate amount
     const amountValue = parseInt(amount, 10);
     if (!amount || isNaN(amountValue)) {
       setError("Please enter a valid numeric amount");
       return;
     }
-
     if (amountValue < 2000) {
       setError("Amount must be at least 2000.");
       return;
     }
-
     if (amountValue > 100000) {
       setError("Maximum amount is ₹100,000");
       return;
@@ -80,21 +88,16 @@ export function BuyCreditsDialog({
       const reference = `ORDER-${Date.now()}-${Math.random().toString(36).substring(2, 9).toUpperCase()}`;
       const { total } = calculateTotal(amountValue);
 
-      const response = await fetch(
-        `${getApiBaseUrl()}/payment/create-payment`,
-        {
-          method: "POST",
-          headers: {
-            ...getAuthHeaders(),
-            "Content-Type": "application/json",
-          },
-          body: JSON.stringify({
-            amount: total, // Sending total amount including GST
-            baseAmount: amountValue, // Sending base amount for credit calculation
-            reference: reference,
-          }),
-        },
-      );
+      const response = await fetch(`${getApiBaseUrl()}/payment/create-payment`, {
+        method: "POST",
+        headers: { ...getAuthHeaders(), "Content-Type": "application/json" },
+        body: JSON.stringify({
+          amount: total,        // total including GST
+          baseAmount: amountValue, // base for credit calculation
+          reference,
+          gateway,              // user's chosen gateway: 'razorpay' | 'payu'
+        }),
+      });
 
       if (!response.ok) {
         const errorData = await response.json();
@@ -103,48 +106,131 @@ export function BuyCreditsDialog({
 
       const result = await response.json();
 
-      if (result.success && result.data) {
-        // Payment data is wrapped in result.data due to TransformInterceptor
-        const paymentData = result.data;
-
-        // Close the dialog first
-        setOpen(false);
-
-        // Call payment initiated callback if provided
-        if (onPaymentInitiated) {
-          onPaymentInitiated();
-        }
-
-        // Create and submit a form to PayU
-        const form = document.createElement("form");
-        form.method = "POST";
-        form.action = paymentData.paymentUrl;
-
-        // Add all parameters as hidden fields
-        for (const key in paymentData.formData) {
-          const input = document.createElement("input");
-          input.type = "hidden";
-          input.name = key;
-          input.value = paymentData.formData[key];
-          form.appendChild(input);
-        }
-
-        // Add the form to the document and submit it
-        document.body.appendChild(form);
-        form.submit();
-
-        // Call success callback if provided
-        if (onSuccess) {
-          onSuccess();
-        }
-      } else {
+      if (!result.success || !result.data) {
         setError(result.message || "Payment initiation failed");
+        return;
       }
+
+      const paymentData = result.data;
+
+      // ─── Razorpay Modal Flow ────────────────────────────────────────────
+      if (paymentData.paymentUrl === "razorpay") {
+        const rzpKey = paymentData.formData.key || "";
+        const isPlaceholder =
+          rzpKey.includes("placeholder") ||
+          rzpKey.includes("yourUserKeyHere") ||
+          rzpKey === "" ||
+          rzpKey === "rzp_test_StuD6DjVAqqoBF" && 
+          typeof window !== "undefined" && 
+          !window.confirm("Do you want to open the real Razorpay test modal? (Click 'Cancel' to simulate successful payment instantly in developer mode)");
+
+        if (isPlaceholder) {
+          console.log("Simulating successful Razorpay payment in development mode.");
+          setIsLoading(true);
+          setTimeout(async () => {
+            try {
+              const verifyRes = await fetch(`${getApiBaseUrl()}/payment/verify-razorpay`, {
+                method: "POST",
+                headers: { ...getAuthHeaders(), "Content-Type": "application/json" },
+                body: JSON.stringify({
+                  razorpay_payment_id: "pay_mock_" + Date.now(),
+                  razorpay_order_id: paymentData.formData.orderId || "order_mock_" + Date.now(),
+                  razorpay_signature: "mock_signature",
+                  txnid: paymentData.txnid,
+                }),
+              });
+              const verifyData = await verifyRes.json();
+              if (verifyData.success) {
+                setOpen(false);
+                onSuccess?.();
+              } else {
+                setError("Mock payment verification failed on server.");
+              }
+            } catch (err: any) {
+              setError(err.message || "Mock payment verification failed.");
+            } finally {
+              setIsLoading(false);
+            }
+          }, 1000);
+          return;
+        }
+
+        const isLoaded = await loadRazorpayScript();
+        if (!isLoaded) {
+          throw new Error("Failed to load Razorpay SDK. Please check your internet connection.");
+        }
+
+        const options = {
+          key: paymentData.formData.key,
+          amount: paymentData.formData.amount,
+          currency: paymentData.formData.currency || "INR",
+          name: paymentData.formData.name || "Recover Agent",
+          description: paymentData.formData.description || "Wallet Top Up",
+          order_id: paymentData.formData.orderId,
+          handler: async function (response: any) {
+            setIsLoading(true);
+            try {
+              const verifyRes = await fetch(`${getApiBaseUrl()}/payment/verify-razorpay`, {
+                method: "POST",
+                headers: { ...getAuthHeaders(), "Content-Type": "application/json" },
+                body: JSON.stringify({
+                  razorpay_payment_id: response.razorpay_payment_id,
+                  razorpay_order_id: response.razorpay_order_id,
+                  razorpay_signature: response.razorpay_signature,
+                  txnid: paymentData.txnid,
+                }),
+              });
+              const verifyData = await verifyRes.json();
+              if (verifyData.success) {
+                setOpen(false);
+                onSuccess?.();
+              } else {
+                setError("Payment verification failed. Please contact support.");
+              }
+            } catch (err: any) {
+              setError(err.message || "Payment verification failed.");
+            } finally {
+              setIsLoading(false);
+            }
+          },
+          prefill: paymentData.formData.prefill,
+          theme: { color: "#0d9488" },
+          modal: {
+            ondismiss: () => {
+              setIsLoading(false);
+            },
+          },
+        };
+
+        setOpen(false);
+        onPaymentInitiated?.();
+
+        const rzp = new (window as any).Razorpay(options);
+        rzp.open();
+        return;
+      }
+
+      // ─── PayU Form Submit Flow ──────────────────────────────────────────
+      setOpen(false);
+      onPaymentInitiated?.();
+
+      const form = document.createElement("form");
+      form.method = "POST";
+      form.action = paymentData.paymentUrl;
+      for (const key in paymentData.formData) {
+        const input = document.createElement("input");
+        input.type = "hidden";
+        input.name = key;
+        input.value = paymentData.formData[key];
+        form.appendChild(input);
+      }
+      document.body.appendChild(form);
+      form.submit();
+
+      onSuccess?.();
     } catch (err) {
       console.error("Payment error:", err);
-      setError(
-        err instanceof Error ? err.message : "An unexpected error occurred",
-      );
+      setError(err instanceof Error ? err.message : "An unexpected error occurred");
     } finally {
       setIsLoading(false);
     }
@@ -152,10 +238,8 @@ export function BuyCreditsDialog({
 
   const handleAmountChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     const value = e.target.value;
-    // Allow only digits
     if (value === "" || /^\d+$/.test(value)) {
       setAmount(value);
-
       const numValue = parseInt(value, 10);
       if (value !== "" && numValue < 2000) {
         setError("Amount must be at least 2000.");
@@ -165,21 +249,17 @@ export function BuyCreditsDialog({
     }
   };
 
-
   const handleOpenChange = (newOpen: boolean) => {
     setOpen(newOpen);
     if (!newOpen && !isLoading) {
-      // Reset form when dialog closes
       setAmount("");
       setError("");
     }
   };
 
   const quickAmounts = [2000, 5000, 8000, 10000, 15000];
-
   const amountValue = parseInt(amount || "0", 10);
   const { gst, total } = calculateTotal(amountValue);
-
   const costPerMinute = user?.costPerMinute || 5.0;
   const calculatedCredits = Math.floor(amountValue / costPerMinute);
   const isAdminPoolExceeded = user?.role === "user" && user?.adminCredits !== undefined && calculatedCredits > user.adminCredits;
@@ -208,14 +288,12 @@ export function BuyCreditsDialog({
               <DialogTitle className="text-xl font-bold tracking-tight text-gray-900">
                 Top Up Wallet
               </DialogTitle>
-              {/* <DialogDescription className="text-gray-500 text-sm">
-                Add credits to your account instantly
-              </DialogDescription> */}
             </div>
           </div>
         </DialogHeader>
 
         <form onSubmit={handleSubmit} className="px-6 py-4 space-y-6">
+          {/* Amount Input */}
           <div className="space-y-3">
             <div className="flex items-center justify-between">
               <Label htmlFor="amount" className="text-sm font-semibold text-gray-700">Amount (₹)</Label>
@@ -294,6 +372,7 @@ export function BuyCreditsDialog({
             )}
           </div>
 
+          {/* Quick Amounts */}
           <div className="space-y-3">
             <div className="flex items-center gap-2 text-sm font-semibold text-gray-700">
               <Zap className="w-4 h-4 text-amber-500 fill-amber-500" />
@@ -304,10 +383,7 @@ export function BuyCreditsDialog({
                 <button
                   key={quickAmount}
                   type="button"
-                  onClick={() => {
-                    setAmount(quickAmount.toString());
-                    setError("");
-                  }}
+                  onClick={() => { setAmount(quickAmount.toString()); setError(""); }}
                   disabled={isLoading}
                   className={cn(
                     "flex flex-col items-center justify-center p-2 rounded-xl border text-[13px] font-bold transition-all duration-200",
@@ -323,6 +399,48 @@ export function BuyCreditsDialog({
             </div>
           </div>
 
+          {/* Payment Method Selector */}
+          <div className="space-y-2">
+            <Label className="text-sm font-semibold text-gray-700">Payment Method</Label>
+            <div className="grid grid-cols-2 gap-3">
+              <button
+                type="button"
+                onClick={() => setGateway("razorpay")}
+                disabled={isLoading}
+                className={cn(
+                  "flex items-center justify-center gap-2 p-3 rounded-xl border-2 font-semibold text-sm transition-all duration-200",
+                  gateway === "razorpay"
+                    ? "border-teal-500 bg-teal-50 text-teal-700 shadow-sm shadow-teal-100"
+                    : "border-gray-200 text-gray-500 hover:border-teal-300 hover:bg-gray-50"
+                )}
+              >
+                <span className="text-base">🏦</span>
+                Razorpay
+                {gateway === "razorpay" && (
+                  <span className="ml-1 text-[10px] font-black bg-teal-600 text-white px-1.5 py-0.5 rounded-full">✓</span>
+                )}
+              </button>
+              <button
+                type="button"
+                onClick={() => setGateway("payu")}
+                disabled={isLoading}
+                className={cn(
+                  "flex items-center justify-center gap-2 p-3 rounded-xl border-2 font-semibold text-sm transition-all duration-200",
+                  gateway === "payu"
+                    ? "border-teal-500 bg-teal-50 text-teal-700 shadow-sm shadow-teal-100"
+                    : "border-gray-200 text-gray-500 hover:border-teal-300 hover:bg-gray-50"
+                )}
+              >
+                <span className="text-base">💳</span>
+                PayU
+                {gateway === "payu" && (
+                  <span className="ml-1 text-[10px] font-black bg-teal-600 text-white px-1.5 py-0.5 rounded-full">✓</span>
+                )}
+              </button>
+            </div>
+          </div>
+
+          {/* Security Note */}
           <div className="bg-emerald-50/50 rounded-2xl p-4 border border-emerald-100/50">
             <div className="flex items-start gap-3">
               <div className="mt-0.5">
@@ -331,12 +449,13 @@ export function BuyCreditsDialog({
               <div className="space-y-1">
                 <p className="text-xs font-bold text-emerald-900 uppercase tracking-wide">Secure Payment</p>
                 <p className="text-[11px] text-emerald-700/80 leading-relaxed font-medium">
-                  Your transaction is encrypted and secured by PayU. Credits are added instantly after success.
+                  Your transaction is encrypted and secured by{" "}
+                  {gateway === "razorpay" ? "Razorpay" : "PayU"}.
+                  Credits are added instantly after success.
                 </p>
               </div>
             </div>
           </div>
-
 
           <DialogFooter className="px-0 pt-2 pb-6 flex flex-col-reverse sm:flex-row gap-3">
             <Button
@@ -352,8 +471,8 @@ export function BuyCreditsDialog({
               type="submit"
               disabled={isLoading || !amount || parseInt(amount, 10) < 2000 || isBlocked}
               className={`flex-[2] h-12 ${isBlocked
-                  ? "bg-gray-400 cursor-not-allowed"
-                  : "bg-gradient-to-r from-emerald-500 to-emerald-600 hover:from-emerald-600 hover:to-emerald-700 shadow-lg shadow-emerald-500/20"
+                ? "bg-gray-400 cursor-not-allowed"
+                : "bg-gradient-to-r from-emerald-500 to-emerald-600 hover:from-emerald-600 hover:to-emerald-700 shadow-lg shadow-emerald-500/20"
                 } text-white font-bold group transition-all duration-300 active:scale-95 disabled:opacity-50 disabled:cursor-not-allowed`}
             >
               {isLoading ? (
@@ -364,7 +483,7 @@ export function BuyCreditsDialog({
               ) : (
                 <>
                   <CreditCard className="w-5 h-5 mr-2 group-hover:rotate-12 transition-transform" />
-                  {isBlocked ? "Contact Admin" : "Proceed to Pay"}
+                  {isBlocked ? "Contact Admin" : `Pay via ${gateway === "razorpay" ? "Razorpay" : "PayU"}`}
                   {amountValue > 0 && !isBlocked && <span className="ml-1 opacity-90">(₹{total.toLocaleString()})</span>}
                   <ArrowRight className="w-4 h-4 ml-2 group-hover:translate-x-1 transition-transform opacity-50" />
                 </>

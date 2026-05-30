@@ -36,7 +36,7 @@ export class PaymentService {
   ): Promise<PaymentInitiationResponseDto> {
     try {
       this.logger.log(
-        `Creating payment for user ${userId}, amount: ${createPaymentDto.amount}`,
+        `Creating payment for user ${userId}, amount: ${createPaymentDto.amount}, gateway: ${createPaymentDto.gateway || 'razorpay'}`,
       );
 
       const user = await this.usersService.findById(userId);
@@ -72,47 +72,103 @@ export class PaymentService {
       }
 
       if (!createPaymentDto.amount) {
-        throw new BadRequestException("Payment amount is required");
+        throw new BadRequestException('Payment amount is required');
       }
 
       const amount = createPaymentDto.amount.toString();
-      const firstname = user.firstName || "User";
+      const firstname = user.firstName || 'User';
       const email = user.email;
-      const phone = user.phone || "";
+      const phone = user.phone || '';
 
       if (!amount || !firstname || !email) {
         throw new BadRequestException(
-          "Missing required user fields (firstName, email are required)",
+          'Missing required user fields (firstName, email are required)',
         );
       }
 
-      const txnid = "txn" + Date.now();
+      const txnid = 'txn' + Date.now();
+      const chosenGateway = createPaymentDto.gateway || 'razorpay';
 
-      // Create Razorpay Order
-      let orderId = "mock_order_" + Date.now();
+      // ─── PayU Flow ────────────────────────────────────────────────────────
+      if (chosenGateway === 'payu') {
+        const payuKey = this.configService.get<string>('PAYU_KEY');
+        const payuSalt = this.configService.get<string>('PAYU_SALT');
+        const isTestMode = this.configService.get<string>('PAYU_TEST_MODE') !== 'false';
+        const testUrl = this.configService.get<string>('TEST_PAYMENT_URL') || 'https://test.payu.in/_payment';
+        const prodUrl = this.configService.get<string>('PROD_PAYMENT_URL') || 'https://secure.payu.in/_payment';
+        const paymentUrl = isTestMode ? testUrl : prodUrl;
+
+        if (!payuKey || !payuSalt) {
+          throw new BadRequestException('PayU is not configured. Please contact administrator.');
+        }
+
+        const baseAmount = createPaymentDto.baseAmount ?? createPaymentDto.amount;
+        const backendUrl = this.configService.get<string>('BACKEND_URL') || this.configService.get<string>('APP_BASE_URL');
+
+        const hashParams = {
+          key: payuKey,
+          txnid,
+          amount,
+          productinfo: 'Wallet Top Up',
+          firstname,
+          email,
+          udf1: createPaymentDto.reference || '',
+          udf2: String(baseAmount), // base amount for credit calculation on callback
+        };
+        const hash = this.generatePayuHash(hashParams, payuSalt);
+
+        const formData = {
+          key: payuKey,
+          txnid,
+          amount,
+          productinfo: 'Wallet Top Up',
+          firstname,
+          email,
+          phone,
+          surl: `${backendUrl}/payment/success`,
+          furl: `${backendUrl}/payment/failure`,
+          hash,
+          udf1: hashParams.udf1,
+          udf2: hashParams.udf2,
+        };
+
+        const payment = this.paymentRepository.create({ txnid, amount, userId });
+        await this.paymentRepository.save(payment);
+
+        this.logger.log(`PayU payment initiated for user ${userId}, txnid: ${txnid}`);
+
+        return new PaymentInitiationResponseDto({
+          success: true,
+          message: 'Payment initiated',
+          txnid,
+          paymentUrl,
+          formData,
+        });
+      }
+
+      // ─── Razorpay Flow ───────────────────────────────────────────────────
+
+      let orderId = 'mock_order_' + Date.now();
       const isPlaceholder = razorpayKeyId.includes('placeholder') || razorpayKeySecret.includes('placeholder') || razorpayKeyId === 'rzp_test_placeholderKey';
 
       if (!isPlaceholder) {
         try {
-          const razorpay = new Razorpay({
-            key_id: razorpayKeyId,
-            key_secret: razorpayKeySecret,
-          });
+          const razorpay = new Razorpay({ key_id: razorpayKeyId, key_secret: razorpayKeySecret });
           const order = await razorpay.orders.create({
-            amount: Math.round(Number(amount) * 100), // amount in paise
+            amount: Math.round(Number(amount) * 100),
             currency: 'INR',
             receipt: txnid,
           });
           orderId = order.id;
           this.logger.log(`Created Razorpay order successfully: ${orderId}`);
         } catch (err) {
-          this.logger.warn(`Razorpay order creation failed, using mock order: ${err.message}`);
-          if (this.configService.get<string>("NODE_ENV") === 'production') {
-            throw new InternalServerErrorException(`Razorpay order creation failed: ${err.message}`);
+          this.logger.warn(`Razorpay order creation failed, using mock order: ${err?.message || JSON.stringify(err) || err}`);
+          if (this.configService.get<string>('NODE_ENV') === 'production') {
+            throw new InternalServerErrorException(`Razorpay order creation failed: ${err?.message || err}`);
           }
         }
       } else {
-        this.logger.log("Using mock order for Razorpay placeholder key");
+        this.logger.log('Using mock order for Razorpay placeholder key');
       }
 
       const formData = {
@@ -122,41 +178,26 @@ export class PaymentService {
         orderId,
         name: 'Recover Agent',
         description: 'Wallet Top Up',
-        prefill: {
-          name: firstname,
-          email,
-          contact: phone,
-        },
+        prefill: { name: firstname, email, contact: phone },
       };
 
-      // Save payment record to database
-      const payment = this.paymentRepository.create({
-        txnid,
-        amount,
-        hash: orderId, // Store Razorpay order ID in hash/other column as key
-        userId,
-      });
+      const payment = this.paymentRepository.create({ txnid, amount, hash: orderId, userId });
       await this.paymentRepository.save(payment);
 
-      this.logger.log(`Payment order created successfully with orderId: ${orderId}`);
+      this.logger.log(`Razorpay payment order created for user ${userId}, orderId: ${orderId}`);
 
       return new PaymentInitiationResponseDto({
         success: true,
-        message: "Payment initiated",
+        message: 'Payment initiated',
         txnid,
-        paymentUrl: "razorpay",
+        paymentUrl: 'razorpay',
         formData,
       });
+
     } catch (error) {
-      this.logger.error(`Razorpay payment error: ${error.message}`, error.stack);
-
-      if (error instanceof BadRequestException) {
-        throw error;
-      }
-
-      throw new InternalServerErrorException(
-        `Payment initiation failed: ${error.message}`,
-      );
+      this.logger.error(`Payment creation error: ${error.message}`, error.stack);
+      if (error instanceof BadRequestException) throw error;
+      throw new InternalServerErrorException(`Payment initiation failed: ${error.message}`);
     }
   }
 

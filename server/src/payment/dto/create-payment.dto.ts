@@ -1,5 +1,5 @@
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
-import { IsNumber, IsOptional, IsString, Min } from 'class-validator';
+import { IsNumber, IsOptional, IsString, IsIn, Min } from 'class-validator';
 import { Type } from 'class-transformer';
 
 export class CreatePaymentDto {
@@ -30,4 +30,14 @@ export class CreatePaymentDto {
   @IsNumber({}, { message: 'Base amount must be a valid number' })
   @Type(() => Number)
   baseAmount?: number;
+
+  @ApiPropertyOptional({
+    description: 'Payment gateway to use: payu or razorpay (default: razorpay)',
+    enum: ['payu', 'razorpay'],
+    example: 'razorpay',
+    default: 'razorpay',
+  })
+  @IsOptional()
+  @IsIn(['payu', 'razorpay'], { message: 'gateway must be payu or razorpay' })
+  gateway?: 'payu' | 'razorpay';
 }
