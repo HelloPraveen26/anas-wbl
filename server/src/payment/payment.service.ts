@@ -213,17 +213,34 @@ export class PaymentService {
       // Update user credits if payment is successful
       if (body.status === "success") {
         // Prioritize base amount from udf2, fall back to total amount
-        const rawAmount = body.udf2 || body.amount || "0";
-        const creditAmount = parseFloat(rawAmount);
+        const rawAmount = parseFloat(body.udf2 || body.amount || "0");
 
-        if (creditAmount > 0) {
+        if (rawAmount > 0) {
+          // Fetch user to get their per-minute rate
+          const payingUser = await this.userRepository.findOne({
+            where: { id: existingPayment.userId },
+          });
+          // credits = minutes of call time; 1 credit = 1 minute
+          // Convert rupees → minutes using the user's costPerMinute rate
+          const costPerMinute = Number(payingUser?.costPerMinute) || 5.0;
+          const creditsToAdd = Math.floor(rawAmount / costPerMinute);
+
+          this.logger.log(
+            `Payment top-up: ₹${rawAmount} ÷ ₹${costPerMinute}/min = ${creditsToAdd} credits (minutes) for user ${existingPayment.userId}`,
+          );
+
+          if (creditsToAdd > 0) {
+            await this.userRepository.increment(
+              { id: existingPayment.userId },
+              "credits",
+              creditsToAdd,
+            );
+          }
+          // Also track the rupee balance independently
           await this.userRepository.increment(
             { id: existingPayment.userId },
-            "credits",
-            creditAmount,
-          );
-          this.logger.log(
-            `Added ${creditAmount} credits to user ${existingPayment.userId} (based on ${body.udf2 ? 'udf2/baseAmount' : 'total amount'})`,
+            "balance",
+            rawAmount,
           );
         }
       }
@@ -492,15 +509,29 @@ export class PaymentService {
     );
 
     // Credit user
-    const creditAmount = parseFloat(existingPayment.amount || "0");
-    if (creditAmount > 0) {
+    // credits = minutes of call time; 1 credit = 1 minute
+    // Convert the rupee payment amount → minutes using the user's costPerMinute rate
+    const rawAmount = parseFloat(existingPayment.amount || "0");
+    if (rawAmount > 0) {
+      const costPerMinute = Number(user?.costPerMinute) || 5.0;
+      const creditsToAdd = Math.floor(rawAmount / costPerMinute);
+
+      this.logger.log(
+        `Razorpay payment top-up: ₹${rawAmount} ÷ ₹${costPerMinute}/min = ${creditsToAdd} credits (minutes) for user ${existingPayment.userId}`,
+      );
+
+      if (creditsToAdd > 0) {
+        await this.userRepository.increment(
+          { id: existingPayment.userId },
+          "credits",
+          creditsToAdd,
+        );
+      }
+      // Also track the rupee balance independently
       await this.userRepository.increment(
         { id: existingPayment.userId },
-        "credits",
-        creditAmount,
-      );
-      this.logger.log(
-        `Added ${creditAmount} credits to user ${existingPayment.userId} via Razorpay`,
+        "balance",
+        rawAmount,
       );
     }
 

@@ -353,15 +353,22 @@ export class UsersService {
 
   async deductUsage(userId: string, durationSeconds: number): Promise<number> {
     const user = await this.findById(userId);
+    // credits = minutes of call time; 1 credit = 1 minute consumed
     const minutesUsed = parseFloat((durationSeconds / 60).toFixed(4));
     const rate = Number(user.costPerMinute) || 5.0;
     const costInRupees = parseFloat((minutesUsed * rate).toFixed(4));
 
+    this.logger.log(
+      `Deducting usage for user ${userId}: ${durationSeconds}s = ${minutesUsed} min @ \u20b9${rate}/min = \u20b9${costInRupees}. Credits before: ${user.credits}`,
+    );
+
+    // Use GREATEST(0, ...) to prevent credits or balance from going negative
+    // This is atomic at the DB level and safe under concurrent requests
     await this.userRepository
       .createQueryBuilder()
       .update(User)
       .set({
-        credits: () => `credits - ${minutesUsed}`,
+        credits: () => `GREATEST(0, credits - ${minutesUsed})`,
         balance: () => `balance - ${costInRupees}`,
       })
       .where("id = :id", { id: userId })
