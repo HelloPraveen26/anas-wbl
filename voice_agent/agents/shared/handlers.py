@@ -94,11 +94,57 @@ class DynamicToolHandler:
         """Add a message to the internal transcript for summary generation"""
         self.transcript.append(f"{role.capitalize()}: {text}")
 
-    def get_auto_summary(self):
+    async def get_auto_summary(self):
         """Generate a natural, conversational summary of the call based on what actually occurred"""
         if not self.transcript:
             return "The call disconnected immediately after establishing a connection, before any conversation could take place."
 
+        # Attempt to use OpenAI if the key is available
+        from openai import AsyncOpenAI
+        import os
+
+        api_key = os.getenv("OPENAI_API_KEY")
+        if api_key:
+            try:
+                client = AsyncOpenAI(api_key=api_key)
+                transcript_text = "\n".join(self.transcript)
+                
+                details = []
+                for k, v in self.collected_data.items():
+                    if v and v != "not available" and "summary" not in k.lower():
+                        details.append(f"- {k}: {v}")
+                details_text = "\n".join(details) if details else "None"
+
+                prompt = (
+                    "You are an expert call center analyzer. Your task is to generate a concise, accurate, and professional summary of the telephone conversation based ONLY on the provided transcription and collected call data.\n\n"
+                    "RULES:\n"
+                    "1. Write the summary in a natural, conversational, third-person narrative format (e.g., 'The caller introduced themselves as John...').\n"
+                    "2. Do not use bullet points or lists. Provide a single paragraph summary.\n"
+                    "3. Highlight key information collected (like name, phone number, appointment time, reason for call, etc.).\n"
+                    "4. If the call was dropped or very short, mention that.\n"
+                    "5. Keep it concise (2-4 sentences max).\n\n"
+                    f"### Collected Parameters:\n{details_text}\n\n"
+                    f"### Transcription:\n{transcript_text}\n\n"
+                    "### Summary:"
+                )
+
+                response = await client.chat.completions.create(
+                    model="gpt-4o-mini",
+                    messages=[
+                        {"role": "system", "content": "You are a professional assistant that generates perfect call summaries."},
+                        {"role": "user", "content": prompt}
+                    ],
+                    max_tokens=150,
+                    temperature=0.3,
+                )
+                summary = response.choices[0].message.content.strip()
+                if summary:
+                    logger.info(f"✨ [OpenAI] Successfully generated call summary: {summary}")
+                    return summary
+            except Exception as e:
+                logger.error(f"❌ [OpenAI] Failed to generate summary: {e}. Falling back to rule-based summary.")
+
+        # Fallback to local rule-based generation
         has_user_speech = any("User:" in line for line in self.transcript)
         has_agent_speech = any("Assistant:" in line for line in self.transcript)
 
@@ -221,7 +267,7 @@ class DynamicToolHandler:
                         or "call_summary" in normalized_param
                     ):
                         if is_final:
-                            found_value = self.get_auto_summary()
+                            found_value = await self.get_auto_summary()
                         else:
                             found_value = "Summary pending end of call"
 
