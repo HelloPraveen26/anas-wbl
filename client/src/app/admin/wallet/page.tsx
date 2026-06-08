@@ -132,7 +132,7 @@ function WalletContent() {
                     key: formData.key,
                     amount: formData.amount,
                     currency: formData.currency,
-                    name: formData.name || 'Recover Agent',
+                    name: formData.name || 'Velvoice Agent',
                     description: formData.description || 'Wallet Top Up',
                     order_id: formData.orderId,
                     handler: async function (response: any) {
@@ -375,7 +375,7 @@ function WalletContent() {
                         </div>
                     </div>
 
-                    
+
                 </div>
             </div>
         </div>

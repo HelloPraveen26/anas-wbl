@@ -45,16 +45,16 @@ import type { Metadata } from "next";
 import { Toaster } from "@/components/ui/toaster";
 
 export const metadata: Metadata = {
-  title: "Recover Agent| Autonomous AI Voice Agents for Business",
+  title: "Velvoice Agent| Autonomous AI Voice Agents for Business",
   description:
-    "Recover provides human-like, autonomous AI voice agents for businesses. Automate customer support, telecalling, and more with our multilingual AI solutions.",
+    "Velvoice provides human-like, autonomous AI voice agents for businesses. Automate customer support, telecalling, and more with our multilingual AI solutions.",
 
   // 👇 ADD THIS
   openGraph: {
-    siteName: "Recover Agent",
-    title: "Recover Agent | Autonomous AI Voice Agents for Business",
+    siteName: "Velvoice",
+    title: "Velvoice Agent | Autonomous AI Voice Agents for Business",
     description:
-      "Recover provides human-like, autonomous AI voice agents for businesses. Automate customer support, telecalling, and more with our multilingual AI solutions.",
+      "Velvoice provides human-like, autonomous AI voice agents for businesses. Automate customer support, telecalling, and more with our multilingual AI solutions.",
     url: "https://voice.zenxai.io",
     type: "website",
   },

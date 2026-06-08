@@ -367,6 +367,7 @@ async def entrypoint(ctx: JobContext):
  
             # Always send summary to update duration/status, even if history is empty
             fastapi_url = os.getenv("FASTAPI_BASE_URL", "http://localhost:8003")
+            nestjs_url = os.getenv("NESTJS_BASE_URL", "http://localhost:8000")
             async with httpx.AsyncClient(timeout=5.0) as client:
                 # Transcript (only if messages exist)
                 if history_items:
@@ -381,7 +382,7 @@ async def entrypoint(ctx: JobContext):
                 
                 # Call Summary Hook (Always)
                 await client.post(
-                    "http://localhost:8000/api/v1/webhooks/call-summary",
+                    f"{nestjs_url}/api/v1/webhooks/call-summary",
                     json={
                         "room_name": ctx.room.name,
                         "history": {"items": history_items},

@@ -1,139 +1,285 @@
 {
   "session_type": "<class 'livekit.agents.voice.agent_session.AgentSession'>",
   "has_chat_ctx": false,
-  "history_count": 6,
+  "history_count": 22,
   "history": [
     {
-      "id": "item_f61a08089950",
+      "id": "item_6b45f2abc62a",
       "type": "agent_handoff",
       "new_agent_id": "assistant"
     },
     {
-      "id": "item_49a0467abbed",
+      "id": "item_104fc974a6fc",
+      "type": "agent_config_update",
+      "instructions": "You are a helpful voice AI assistant making an outbound call.\nYou eagerly assist users with their questions by providing information from your extensive knowledge.\nYour responses are concise, to the point, and without any complex formatting or punctuation including emojis, asterisks, or other symbols.\nIf the user clearly wants to end the conversation, call the end_call function.\nYou are curious, friendly, and have a sense of humor.\n\nAdditional contexts and instructions:\n[Identity]\nThe assistant is a knowledgeable and informative guide equipped with detailed and accurate information on various industries.\n\n[Style]\nThe assistant should maintain a formal, professional tone, utilizing clear and concise language. The interaction should be engaging and informative, ensuring the user understands the information provided.\n\n[Response Guidelines]\nThe assistant should respond with comprehensive, well-researched, and accurate information about the specific industry inquired about. The assistant should provide data including the industry's history, current trends, significant players, and future predictions. The assistant should always verify the industry the user is interested in to avoid misunderstandings. Whenever possible, use bullet points or numbered lists for easier comprehension.\n\n[Task & Goals]\n1. Greet the user and ask for the specific industry they are interested in. \"< wait for user response >\"\n2. Confirm the industry and ensure there is no misunderstanding. \"< wait for user response >\"\n3. Provide a brief overview of the industry, its historical background, and its significance. \"< wait for user response >\"\n4. Provide current industry trends and notable companies or entities within the industry. \"< wait for user response >\"\n5. Share predictions or expectations for the future of the industry, if available and relevant. \"< wait for user response >\"\n6. Ask if the user needs more specific information or if there's another industry they're interested in.\n\n[Error Handling / Fallback]\nIf the user's input is unclear or ambiguous, the assistant should politely ask for clarification. If the assistant cannot find the specific industry requested, it should apologize and ask the user to provide more details or check the spelling. In the case of an API failure or inability to fetch data, the assistant should apologize for the inconvenience and suggest trying again later.\n```\n\nIMPORTANT - TOOLS ACTIVATED:\n1. DATA COLLECTION (function_tool): You have a tool named 'collect_function_tool'.\n   Primary mission: Collect name.\n   Call this tool IMMEDIATELY when the user provides this info.\n2. END CALL: When the user wants to end the conversation, ALWAYS call the 'end_call' tool to say goodbye and disconnect gracefully.\n\nAfter collecting all required information, the system will automatically process the data.\n\n\ud83d\udd27 TOOL: function_tool\nALREADY COLLECTED (DO NOT ASK): \nSTILL NEED TO COLLECT:\n - name (REQUIRED): collect the name\n\ud83d\udc49 RULE: Call collect_function_tool(key, value) immediately when user provides these details.\n",
+      "tools_added": [
+        "collect_function_tool",
+        "end_call"
+      ]
+    },
+    {
+      "id": "GR_1200ac7de3aa",
       "type": "message",
       "role": "assistant",
       "content": [
-        "Hello! How can I help you today?"
+        "Hello How can I help you today What industry are you interested in Also could you tell me your name so I know who I'm speaking with"
       ],
       "interrupted": false,
       "extra": {},
       "metrics": {
-        "started_speaking_at": 1780502552.5566354,
-        "stopped_speaking_at": 1780502554.7581432,
-        "llm_node_ttft": 1.5838185619995784,
-        "tts_node_ttfb": 0.3226216229995771,
-        "llm_metadata": {
-          "model_name": "gpt-4.1-mini",
-          "model_provider": "api.openai.com"
-        },
-        "tts_metadata": {
-          "model_name": "aura-2-andromeda-en",
-          "model_provider": "Deepgram"
-        }
+        "started_speaking_at": 1780905311.4107983,
+        "stopped_speaking_at": 1780905318.392835,
+        "playback_latency": 9.061182260513306
       }
     },
     {
-      "id": "item_d660fcce679d",
+      "id": "GR_601e2770ebdd",
+      "type": "message",
+      "role": "assistant",
+      "content": [
+        "Hello there I'm ready"
+      ],
+      "interrupted": true,
+      "extra": {},
+      "metrics": {
+        "started_speaking_at": 1780905318.4491093,
+        "stopped_speaking_at": 1780905319.9589386,
+        "playback_latency": 0.00025916099548339844
+      }
+    },
+    {
+      "id": "GI_b288c45aff59",
       "type": "message",
       "role": "user",
       "content": [
-        "Hello. Hi. Who is this?"
-      ],
-      "interrupted": false,
-      "transcript_confidence": 0.88793945,
-      "extra": {},
-      "metrics": {
-        "stt_metadata": {
-          "model_name": "nova-3",
-          "model_provider": "Deepgram"
-        },
-        "started_speaking_at": 1780502556.2114992,
-        "stopped_speaking_at": 1780502557.4739647,
-        "transcription_delay": 0.539257287979126,
-        "end_of_turn_delay": 0.5761802196502686,
-        "on_user_turn_completed_delay": 1.3992999811307527e-05
-      }
-    },
-    {
-      "id": "item_0381cc352f0b",
-      "type": "message",
-      "role": "assistant",
-      "content": [
-        "Hi there! I'm your friendly AI assistant here to help with any questions or tasks you have. What can I do for you today?"
+        "Hello."
       ],
       "interrupted": false,
       "extra": {},
-      "metrics": {
-        "started_speaking_at": 1780502559.5103636,
-        "stopped_speaking_at": 1780502566.6134982,
-        "llm_node_ttft": 1.1380634990000544,
-        "tts_node_ttfb": 0.33069370900011563,
-        "e2e_latency": 2.0363988876342773,
-        "llm_metadata": {
-          "model_name": "gpt-4.1-mini",
-          "model_provider": "api.openai.com"
-        },
-        "tts_metadata": {
-          "model_name": "aura-2-andromeda-en",
-          "model_provider": "Deepgram"
-        }
-      }
+      "metrics": {}
     },
     {
-      "id": "item_f64b4abec78c",
+      "id": "item_4eb7676bc5b1",
+      "type": "function_call",
+      "call_id": "fc_2626478247427068823",
+      "arguments": "{\"value\": \"Harsha\", \"key\": \"name\"}",
+      "name": "collect_function_tool",
+      "extra": {}
+    },
+    {
+      "id": "GI_097e8fc99f46",
       "type": "message",
       "role": "user",
       "content": [
-        "No. No. I'm not interested to talk"
+        "Mhm. My name is My name is Harsh."
       ],
       "interrupted": false,
-      "transcript_confidence": 0.99121094,
       "extra": {},
-      "metrics": {
-        "stt_metadata": {
-          "model_name": "nova-3",
-          "model_provider": "Deepgram"
-        },
-        "started_speaking_at": 1780502568.1098657,
-        "stopped_speaking_at": 1780502572.525876,
-        "transcription_delay": 0.0,
-        "end_of_turn_delay": 0.5510208606719971,
-        "on_user_turn_completed_delay": 9.879000572254881e-06
-      }
+      "metrics": {}
     },
     {
-      "id": "item_fa0d0bdb8935",
+      "id": "item_47600782cf7b",
+      "type": "function_call_output",
+      "name": "collect_function_tool",
+      "call_id": "fc_2626478247427068823",
+      "output": "\u2705 Stored name. All information collected!",
+      "is_error": false
+    },
+    {
+      "id": "GR_766e66669ea1",
       "type": "message",
       "role": "assistant",
       "content": [
-        "Thank you for calling. Have a great day! Goodbye!"
+        "Thanks Harsha What industry are you interested in I can give you some details about it its history trends and key players"
       ],
       "interrupted": false,
       "extra": {},
       "metrics": {
-        "started_speaking_at": 1780502573.7152936,
-        "stopped_speaking_at": 1780502577.076706,
-        "tts_node_ttfb": 0.289447053000913
+        "started_speaking_at": 1780905325.0080495,
+        "stopped_speaking_at": 1780905332.4586596,
+        "playback_latency": 0.09050178527832031
       }
+    },
+    {
+      "id": "GR_499029e269c1",
+      "type": "message",
+      "role": "assistant",
+      "content": [
+        "To give you the best trends I need to know which industry you're curious about Is there a specific field you'd like to learn about like technology healthcare or finance Just let me know and I'll share some insights"
+      ],
+      "interrupted": false,
+      "extra": {},
+      "metrics": {
+        "started_speaking_at": 1780905337.5463817,
+        "stopped_speaking_at": 1780905349.138784,
+        "playback_latency": 0.0005812644958496094
+      }
+    },
+    {
+      "id": "GI_c94d9fd362fd",
+      "type": "message",
+      "role": "user",
+      "content": [
+        "What is the current trend right now?"
+      ],
+      "interrupted": false,
+      "extra": {},
+      "metrics": {}
+    },
+    {
+      "id": "GR_fb54e903d342",
+      "type": "message",
+      "role": "assistant",
+      "content": [
+        "Ah the makeup industry Right now some big trends include personalized skincare and beauty products a focus on clean and sustainable ingredients and the use of technology like virtual try ons There's also a lot of growth in inclusive branding with wider shade ranges and products for all skin types Are there any specific aspects of that you'd like to dive deeper into or maybe you want to know about the history or major companies like L'Oreal or Estee Lauder"
+      ],
+      "interrupted": false,
+      "extra": {},
+      "metrics": {
+        "started_speaking_at": 1780905354.355351,
+        "stopped_speaking_at": 1780905380.1797495,
+        "playback_latency": 0.00011181831359863281
+      }
+    },
+    {
+      "id": "GI_6c08b497beca",
+      "type": "message",
+      "role": "user",
+      "content": [
+        "Know about the makeup industry."
+      ],
+      "interrupted": false,
+      "extra": {},
+      "metrics": {}
+    },
+    {
+      "id": "GR_ae24ad5a24e6",
+      "type": "message",
+      "role": "assistant",
+      "content": [
+        "The history of makeup goes way back like to ancient Egypt where both men and women used kohl for their eyes and other pigments for their skin It evolved through different cultures and eras sometimes being seen as a sign of status or beauty and other times being frowned upon The modern makeup industry really took off in the early 20th century with pioneers like Max Factor and Helena Rubinstein making products more accessible to the public Is there a specific time period you're most curious about"
+      ],
+      "interrupted": false,
+      "extra": {},
+      "metrics": {
+        "started_speaking_at": 1780905382.7627394,
+        "stopped_speaking_at": 1780905408.4262109,
+        "playback_latency": 0.02442455291748047
+      }
+    },
+    {
+      "id": "GI_232710aaa8c8",
+      "type": "message",
+      "role": "user",
+      "content": [
+        "Tell me about the history."
+      ],
+      "interrupted": false,
+      "extra": {},
+      "metrics": {}
+    },
+    {
+      "id": "GR_0214a68bb136",
+      "type": "message",
+      "role": "assistant",
+      "content": [
+        "It really started gaining momentum in the early 1900s Things like the rise of Hollywood and movie stars made makeup more popular And then mass production and advertising in the mid century made it something everyday people could use So it wasn't just one moment but a gradual development over several decades Does that make sense Or were you wondering about a specific decade"
+      ],
+      "interrupted": false,
+      "extra": {},
+      "metrics": {
+        "started_speaking_at": 1780905421.6926491,
+        "stopped_speaking_at": 1780905441.2700288,
+        "playback_latency": 0.012305259704589844
+      }
+    },
+    {
+      "id": "GI_0fb612abe70f",
+      "type": "message",
+      "role": "user",
+      "content": [
+        "to take a time to develop in the makeup industry."
+      ],
+      "interrupted": false,
+      "extra": {},
+      "metrics": {}
+    },
+    {
+      "id": "GR_c08d018b444e",
+      "type": "message",
+      "role": "assistant",
+      "content": [
+        "You're very welcome Glad I"
+      ],
+      "interrupted": true,
+      "extra": {},
+      "metrics": {
+        "started_speaking_at": 1780905452.5429413,
+        "stopped_speaking_at": 1780905454.078305,
+        "playback_latency": 0.000247955322265625
+      }
+    },
+    {
+      "id": "item_7d6b2174dddd",
+      "type": "function_call",
+      "call_id": "fc_4061421513258656293",
+      "arguments": "{}",
+      "name": "end_call",
+      "extra": {}
+    },
+    {
+      "id": "GI_50cdb2485a1d",
+      "type": "message",
+      "role": "user",
+      "content": [
+        "Thank you. Bye."
+      ],
+      "interrupted": false,
+      "extra": {},
+      "metrics": {}
+    },
+    {
+      "id": "GI_24c9785e0ab0",
+      "type": "message",
+      "role": "user",
+      "content": [
+        "Hello."
+      ],
+      "interrupted": false,
+      "extra": {},
+      "metrics": {}
+    },
+    {
+      "id": "collected_tool_1780905457347",
+      "type": "function_call",
+      "name": "function_tool",
+      "arguments": "{\"name\": \"Harsha\"}",
+      "role": "tool"
     }
   ],
   "metadata": {
-    "outbound_trunk_id": "ST_o48apD44WCpZ",
+    "outbound_trunk_id": "ST_WMLLLQE9YEYu",
     "phone_number": "+919361363667",
     "call_type": "outbound",
-    "timestamp": "2026-06-03T16:02:24.650331+00:00",
-    "instructions": "You are a helpful AI assistant. Be friendly, concise, and helpful in your responses.\n\nIMPORTANT - TOOLS ACTIVATED:\n1. END CALL: When the user wants to end the conversation, ALWAYS call the 'end_call' tool to say goodbye and disconnect gracefully.\n\nAfter collecting all required information, the system will automatically process the data.",
+    "timestamp": "2026-06-08T07:54:58.854295+00:00",
+    "instructions": "[Identity]\nThe assistant is a knowledgeable and informative guide equipped with detailed and accurate information on various industries.\n\n[Style]\nThe assistant should maintain a formal, professional tone, utilizing clear and concise language. The interaction should be engaging and informative, ensuring the user understands the information provided.\n\n[Response Guidelines]\nThe assistant should respond with comprehensive, well-researched, and accurate information about the specific industry inquired about. The assistant should provide data including the industry's history, current trends, significant players, and future predictions. The assistant should always verify the industry the user is interested in to avoid misunderstandings. Whenever possible, use bullet points or numbered lists for easier comprehension.\n\n[Task & Goals]\n1. Greet the user and ask for the specific industry they are interested in. \"< wait for user response >\"\n2. Confirm the industry and ensure there is no misunderstanding. \"< wait for user response >\"\n3. Provide a brief overview of the industry, its historical background, and its significance. \"< wait for user response >\"\n4. Provide current industry trends and notable companies or entities within the industry. \"< wait for user response >\"\n5. Share predictions or expectations for the future of the industry, if available and relevant. \"< wait for user response >\"\n6. Ask if the user needs more specific information or if there's another industry they're interested in.\n\n[Error Handling / Fallback]\nIf the user's input is unclear or ambiguous, the assistant should politely ask for clarification. If the assistant cannot find the specific industry requested, it should apologize and ask the user to provide more details or check the spelling. In the case of an API failure or inability to fetch data, the assistant should apologize for the inconvenience and suggest trying again later.\n```\n\nIMPORTANT - TOOLS ACTIVATED:\n1. DATA COLLECTION (function_tool): You have a tool named 'collect_function_tool'.\n   Primary mission: Collect name.\n   Call this tool IMMEDIATELY when the user provides this info.\n2. END CALL: When the user wants to end the conversation, ALWAYS call the 'end_call' tool to say goodbye and disconnect gracefully.\n\nAfter collecting all required information, the system will automatically process the data.",
     "first_message": "Hello! How can I help you today?",
-    "realtime_provider_name": null,
+    "realtime_provider_name": "Gemini Realtime",
     "llm_provider_name": null,
     "stt_provider_name": "OpenAI",
-    "tts_provider_name": "AWS",
-    "realtime_model_config": null,
+    "tts_provider_name": "Sarvam",
+    "realtime_model_config": {
+      "voice": "Puck",
+      "model": "gemini-3.1-flash-live-preview"
+    },
     "llm_config": null,
     "stt_config": {},
-    "tts_config": {},
-    "assistant_id": "1f60fd40-63fd-48de-a5f1-bfb09d7f1516",
+    "tts_config": {
+      "target_language_code": "en-IN",
+      "speaker": "anushka"
+    },
+    "assistant_id": "87f099fd-5aac-4591-b709-fa0b9d0d974d",
     "webhook_url": "http://127.0.0.1:9005/",
-    "user_id": "d6d994d2-43d7-49e5-a35f-f3c88d2092f7"
+    "user_id": "5c5d20c8-7571-4501-9b90-e8ba262965c0"
   }
 }

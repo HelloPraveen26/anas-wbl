@@ -120,8 +120,8 @@ export function BuyCreditsDialog({
           rzpKey.includes("placeholder") ||
           rzpKey.includes("yourUserKeyHere") ||
           rzpKey === "" ||
-          rzpKey === "rzp_test_StuD6DjVAqqoBF" && 
-          typeof window !== "undefined" && 
+          rzpKey === "rzp_test_StuD6DjVAqqoBF" &&
+          typeof window !== "undefined" &&
           !window.confirm("Do you want to open the real Razorpay test modal? (Click 'Cancel' to simulate successful payment instantly in developer mode)");
 
         if (isPlaceholder) {
@@ -164,7 +164,7 @@ export function BuyCreditsDialog({
           key: paymentData.formData.key,
           amount: paymentData.formData.amount,
           currency: paymentData.formData.currency || "INR",
-          name: paymentData.formData.name || "Recover Agent",
+          name: paymentData.formData.name || "Velvoice Agent",
           description: paymentData.formData.description || "Wallet Top Up",
           order_id: paymentData.formData.orderId,
           handler: async function (response: any) {

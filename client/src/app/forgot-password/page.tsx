@@ -54,11 +54,11 @@ export default function ForgotPasswordPage() {
           <div className="flex-grow flex items-center justify-center">
             <div className="space-y-10 w-full max-w-lg">
               <div className="space-y-4">
-                <div>
+                <div className="flex justify-center">
                   <img
                     src={cristy.src}
                     alt="Company Logo"
-                    className="max-w-[350px] w-full h-auto -ml-14 -mb-8"
+                    className="max-w-[250px] w-full h-auto"
                   />
                 </div>
                 <h1 className="text-4xl font-extrabold text-gray-900 leading-snug">

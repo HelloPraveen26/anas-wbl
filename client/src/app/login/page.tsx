@@ -15,7 +15,7 @@ import BlogLogo from "@/assets/logo1.png"; // ZenVoice text logo placeholder
 import favicon from "@/assets/favicon.png"; // ZenXai logo placeholder
 import newlogo from "@/assets/newlogo.png";
 import greeny from "@/assets/greeny.jpg";
-import wavewhite from "@/assets/Icons/wavewhite.jpeg";
+import wavewhite from "@/assets/Icons/wavewhite.png";
 import cristy from "@/assets/recover.png";
 
 interface FormData {
@@ -139,13 +139,13 @@ export default function SignIn() {
     <div className="h-screen w-full bg-white flex flex-col lg:flex-row overflow-hidden relative">
 
       {/* Admin Access Button - Top Right */}
-      {/* <Link
+      <Link
         href="/admin/login"
         className="fixed top-6 right-6 z-50 w-14 h-14 bg-emerald-600 hover:bg-emerald-700 rounded-full flex items-center justify-center shadow-lg hover:shadow-xl transition-all duration-200 group"
         title="Admin Access"
       >
         <Shield className="w-6 h-6 text-white group-hover:scale-110 transition-transform" />
-      </Link> */}
+      </Link>
 
       {/* ========================================================= */}
       {/* LEFT SIDE - WELCOME SECTION (PREMIUM WHITE BACKGROUND)    */}
@@ -161,18 +161,18 @@ export default function SignIn() {
             <div className="space-y-12 w-full max-w-lg">
               <div className="space-y-4">
                 {/* Company Logo */}
-                <div>
+                <div className="flex justify-center">
                   <img
                     src={cristy.src}
                     alt="Company Logo"
-                    className="max-w-[350px] w-full h-auto -ml-14 -mb-8"
+                    className="max-w-[250px] w-full h-auto"
                   />
                 </div>
 
                 <h1 className="text-4xl font-extrabold text-gray-900 leading-snug">
                   <span className="text-transparent bg-clip-text bg-gradient-to-r from-emerald-500 to-teal-500 hover:from-emerald-600 hover:to-teal-600">Unlock </span>
                   <span className="text-black-600">Powerful,</span>
-                  <span className="text-transparent bg-clip-text bg-gradient-to-r from-emerald-500 to-teal-500 hover:from-emerald-600 hover:to-teal-600">Recover Agents.</span>
+                  <span className="text-transparent bg-clip-text bg-gradient-to-r from-emerald-500 to-teal-500 hover:from-emerald-600 hover:to-teal-600">Velvoice Agents.</span>
                 </h1>
                 <p className="text-gray-600 text-lg">
                   Create your account to start managing your multilingual voice assistants instantly.

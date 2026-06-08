@@ -1,1 +1,1 @@
-uvicorn main:app --reload --host 0.0.0.0 --port 8003
+../.venv/bin/uvicorn main:app --reload --host 0.0.0.0 --port 8003
