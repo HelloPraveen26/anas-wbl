@@ -43,6 +43,16 @@ class HistoryItem {
   @IsOptional()
   extra?: Record<string, any>;
 
+  @ApiProperty({ required: false })
+  @IsString()
+  @IsOptional()
+  instructions?: string;
+
+  @ApiProperty({ required: false })
+  @IsArray()
+  @IsOptional()
+  tools_added?: string[];
+
   @ApiProperty({
     required: false,
     type: "object",

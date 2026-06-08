@@ -1,6 +1,6 @@
 import Link from 'next/link';
 import { useRouter, usePathname } from 'next/navigation';
-import newlogo from '@/assets/logo1.png';
+import newlogo from '@/assets/newlogo.png';
 import newlogo2 from '@/assets/logo2.png';
 
 // Ensure this file is properly configured with your styles

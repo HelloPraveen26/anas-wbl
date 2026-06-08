@@ -51,7 +51,7 @@ export const metadata: Metadata = {
 
   // 👇 ADD THIS
   openGraph: {
-    siteName: "Velvoice",
+    siteName: "Velvoice Agent",
     title: "Velvoice Agent | Autonomous AI Voice Agents for Business",
     description:
       "Velvoice provides human-like, autonomous AI voice agents for businesses. Automate customer support, telecalling, and more with our multilingual AI solutions.",
@@ -60,7 +60,7 @@ export const metadata: Metadata = {
   },
 
   icons: {
-    icon: "/assets/logo1.png",
+    icon: "/rounded-logo.png",
   },
 };
 

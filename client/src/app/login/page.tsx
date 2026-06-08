@@ -11,7 +11,7 @@ import { authManager } from '@/lib/auth';
 
 // Import your logos
 // IMPORTANT: Replace these with your actual logo paths/components
-import BlogLogo from "@/assets/logo1.png"; // ZenVoice text logo placeholder
+import BlogLogo from "@/assets/newlogo.png"; // ZenVoice text logo placeholder
 import favicon from "@/assets/favicon.png"; // ZenXai logo placeholder
 import newlogo from "@/assets/newlogo.png";
 import greeny from "@/assets/greeny.jpg";

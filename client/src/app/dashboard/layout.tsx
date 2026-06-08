@@ -30,7 +30,6 @@ import { authManager } from "@/lib/auth";
 import { User as UserType } from "@/lib/api";
 import Image from "next/image";
 import cristy from "../../assets/newlogo.png";
-import logo1 from "../../assets/logo1.png";
 import { BuyCreditsDialog } from "@/components/BuyCreditsDialog";
 import { useUserRefresh } from "@/hooks/useUserRefresh";
 import { useToast } from "@/hooks/useToast";
@@ -193,7 +192,7 @@ export default function DashboardLayout({ children }: DashboardLayoutProps) {
       <div className="min-h-screen bg-gradient-to-br from-emerald-50 via-white to-teal-50 flex items-center justify-center">
         <div className="text-center">
           <Image
-            src={logo1}
+            src={cristy}
             alt="Logo"
             width={48}
             height={48}

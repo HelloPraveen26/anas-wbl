@@ -1,6 +1,6 @@
 import React from 'react';
 import { FaFacebookF, FaTwitter, FaLinkedinIn, FaEnvelope } from 'react-icons/fa';
-import logo1 from '@/assets/logo1.png';
+import logo1 from '@/assets/newlogo.png';
 import logo2 from '@/assets/logo2.png';
 
 const Footer = () => {

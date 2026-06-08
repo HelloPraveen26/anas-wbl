@@ -63,6 +63,7 @@ type DashboardMetrics = {
   totalTalkTime: number;
   averageTalkTimeFormatted: string;
   totalTalkTimeFormatted: string;
+  callsVolume?: CallVolumeItem[];
 };
 
 /* -------------------------------------------------------------------------- */

@@ -5,7 +5,7 @@ import Link from 'next/link';
 import { AlertCircle, Loader2, CheckCircle2, Mail } from 'lucide-react';
 import { api, ApiError } from '@/lib/api';
 import cristy from '@/assets/recover.png';
-import wavewhite from '@/assets/Icons/wavewhite.jpeg';
+import wavewhite from '@/assets/Icons/wavewhite.png';
 
 export default function ForgotPasswordPage() {
   const [email, setEmail] = useState('');
