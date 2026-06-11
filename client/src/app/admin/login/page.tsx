@@ -112,8 +112,8 @@ export default function AdminSignIn() {
                 <div className="absolute inset-0 opacity-5 bg-[radial-gradient(#059669_1px,transparent_1px)] [background-size:24px_24px]"></div>
 
                 <div className="relative z-10 flex flex-col h-full justify-center space-y-8">
-                    <div className="flex justify-center">
-                        <img src={cristy.src} alt="Logo" className="max-w-[250px] w-full h-auto" />
+                    <div className="flex justify-start mb-2">
+                        <img src={cristy.src} alt="Logo" className="max-w-[350px] w-full h-auto" />
                     </div>
 
                     <div className="space-y-4">
@@ -122,7 +122,7 @@ export default function AdminSignIn() {
                             Whitelabel Administrator
                         </div>
                         <h1 className="text-5xl font-black text-gray-900 leading-tight">
-                            Control Your <span className="text-emerald-600"> Velvoice </span> Hub
+                            Control Your <span className="text-emerald-600"> Ficodo </span> Hub
                         </h1>
                         <p className="text-gray-600 text-xl max-w-md">
                             Access the central hub to provision users, manage balances, and monitor your AI voice infrastructure.
@@ -149,7 +149,7 @@ export default function AdminSignIn() {
                     <div className="relative z-10">
                         <header className="mb-10 text-center">
                             <div className="lg:hidden mb-6 flex justify-center">
-                                <img src={cristy.src} alt="Logo" className="max-w-[200px]" />
+                                <img src={cristy.src} alt="Logo" className="max-w-[280px]" />
                             </div>
                             <h2 className="text-3xl font-extrabold text-gray-900">Admin Login</h2>
                             <p className="text-gray-500 mt-2">Enter your Hub credentials to proceed</p>

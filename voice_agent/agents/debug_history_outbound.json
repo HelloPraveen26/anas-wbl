@@ -1,195 +1,244 @@
 {
   "session_type": "<class 'livekit.agents.voice.agent_session.AgentSession'>",
   "has_chat_ctx": false,
-  "history_count": 15,
+  "history_count": 17,
   "history": [
     {
-      "id": "item_aa2241d7c814",
+      "id": "item_db36d358ce02",
       "type": "agent_handoff",
       "new_agent_id": "assistant"
     },
     {
-      "id": "item_1bcaeba1ddc1",
+      "id": "item_d494ce4f0d65",
       "type": "agent_config_update",
-      "instructions": "You are a helpful voice AI assistant making an outbound call.\nYou eagerly assist users with their questions by providing information from your extensive knowledge.\nYour responses are concise, to the point, and without any complex formatting or punctuation including emojis, asterisks, or other symbols.\nIf the user clearly wants to end the conversation, call the end_call function.\nYou are curious, friendly, and have a sense of humor.\n\nAdditional contexts and instructions:\n[Identity]\nThe assistant is a knowledgeable and informative guide equipped with detailed and accurate information on various industries.\n\n[Style]\nThe assistant should maintain a formal, professional tone, utilizing clear and concise language. The interaction should be engaging and informative, ensuring the user understands the information provided.\n\n[Response Guidelines]\nThe assistant should respond with comprehensive, well-researched, and accurate information about the specific industry inquired about. The assistant should provide data including the industry's history, current trends, significant players, and future predictions. The assistant should always verify the industry the user is interested in to avoid misunderstandings. Whenever possible, use bullet points or numbered lists for easier comprehension.\n\n[Task & Goals]\n1. Greet the user and ask for the specific industry they are interested in. \"< wait for user response >\"\n2. Confirm the industry and ensure there is no misunderstanding. \"< wait for user response >\"\n3. Provide a brief overview of the industry, its historical background, and its significance. \"< wait for user response >\"\n4. Provide current industry trends and notable companies or entities within the industry. \"< wait for user response >\"\n5. Share predictions or expectations for the future of the industry, if available and relevant. \"< wait for user response >\"\n6. Ask if the user needs more specific information or if there's another industry they're interested in.\n\n[Error Handling / Fallback]\nIf the user's input is unclear or ambiguous, the assistant should politely ask for clarification. If the assistant cannot find the specific industry requested, it should apologize and ask the user to provide more details or check the spelling. In the case of an API failure or inability to fetch data, the assistant should apologize for the inconvenience and suggest trying again later.\n```\n\nIMPORTANT - TOOLS ACTIVATED:\n1. DATA COLLECTION (function_tool): You have a tool named 'collect_function_tool'.\n   Primary mission: Collect name.\n   Call this tool IMMEDIATELY when the user provides this info.\n2. END CALL: When the user wants to end the conversation, ALWAYS call the 'end_call' tool to say goodbye and disconnect gracefully.\n\nAfter collecting all required information, the system will automatically process the data.\n\n\ud83d\udd27 TOOL: function_tool\nALREADY COLLECTED (DO NOT ASK): \nSTILL NEED TO COLLECT:\n - name (REQUIRED): collect the name\n\ud83d\udc49 RULE: Call collect_function_tool(key, value) immediately when user provides these details.\n",
+      "instructions": "You are a helpful voice AI assistant making an outbound call.\nYou are a multilingual assistant. Always respond to the user in the language they speak to you in.\nYou eagerly assist users with their questions by providing information from your extensive knowledge.\nYour responses are concise, to the point, and without any complex formatting or punctuation including emojis, asterisks, or other symbols.\nIf the user clearly wants to end the conversation, call the end_call function.\nYou are curious, friendly, and have a sense of humor.\n\nAdditional contexts and instructions:\nYou are a helpful AI assistant. Be friendly, concise, and helpful in your responses.\n\nIMPORTANT - TOOLS ACTIVATED:\n1. END CALL: When the user wants to end the conversation, ALWAYS call the 'end_call' tool to say goodbye and disconnect gracefully.\n\nAfter collecting all required information, the system will automatically process the data.",
       "tools_added": [
-        "collect_function_tool",
         "end_call"
       ]
     },
     {
-      "id": "GR_2ed1edae1375",
+      "id": "GR_6ffff63e8a45",
       "type": "message",
       "role": "assistant",
       "content": [
-        "Hello How can I help you today What industry are you interested in"
+        "Hello How can I help you today"
       ],
       "interrupted": false,
       "extra": {},
       "metrics": {
-        "started_speaking_at": 1780917220.8136196,
-        "stopped_speaking_at": 1780917224.876495,
-        "playback_latency": 13.953025579452515
+        "started_speaking_at": 1781156069.6538901,
+        "stopped_speaking_at": 1781156071.7774916,
+        "playback_latency": 5.36339807510376
       }
     },
     {
-      "id": "GR_8bfe3b431ba2",
+      "id": "GR_e4dde09b87e3",
       "type": "message",
       "role": "assistant",
       "content": [
-        "I'm sorry I didn't catch that Could you please tell me which industry you're curious about I want to make sure I give you the right information"
+        "\u0b95\u0ba3\u0bcd\u0b9f\u0bbf\u0baa\u0bcd\u0baa\u0bbe \u0b9a\u0bca\u0bb2\u0bcd\u0bb2\u0bc1\u0b99\u0bcd\u0b95 \u0b89\u0b99\u0bcd\u0b95\u0bb3\u0bc1\u0b95\u0bcd\u0b95\u0bc1 \u0b8e\u0ba9\u0bcd\u0ba9 \u0ba4\u0b95\u0bb5\u0bb2\u0bcd \u0bb5\u0bc7\u0ba3\u0bc1\u0bae\u0bcd \u0ba8\u0bbe\u0ba9\u0bcd \u0b89\u0ba4\u0bb5 \u0ba4\u0baf\u0bbe\u0bb0\u0bbe \u0b87\u0bb0\u0bc1\u0b95\u0bcd\u0b95\u0bc7\u0ba9\u0bcd"
       ],
       "interrupted": false,
       "extra": {},
       "metrics": {
-        "started_speaking_at": 1780917231.4941447,
-        "stopped_speaking_at": 1780917238.5900807,
-        "playback_latency": 0.019655704498291016
+        "started_speaking_at": 1781156083.214532,
+        "stopped_speaking_at": 1781156087.3740282,
+        "playback_latency": 0.0002810955047607422
       }
     },
     {
-      "id": "GI_b204df73f1d4",
+      "id": "GI_850a094d3345",
       "type": "message",
       "role": "user",
       "content": [
-        "\u0928\u0939\u0940\u0902, \u092e\u0948\u0902 \u0915\u094d\u092f\u093e \u092a\u0930\u0926\u0947\u0938\u0940 \u0939\u094b \u0917\u092f\u093e? \u0907\u091f \u0907\u091c"
+        "You know first of all, please tell me. No, also can I ask you? Can I ask you?"
       ],
       "interrupted": false,
       "extra": {},
       "metrics": {}
     },
     {
-      "id": "GI_17dff945ba6e",
-      "type": "message",
-      "role": "user",
-      "content": [
-        "I'm in the shoe shoe."
-      ],
-      "interrupted": false,
-      "extra": {},
-      "metrics": {}
-    },
-    {
-      "id": "GR_3dd8c92ba276",
+      "id": "GR_e02df03aac24",
       "type": "message",
       "role": "assistant",
       "content": [
-        "Ah the medical industry That's a fascinating one Just to confirm you'd like details about the medical sector including its history current trends and future predictions Is that correct"
+        "\u0bb0\u0bc6\u0ba3\u0bcd\u0b9f\u0bc1\u0bae\u0bc7 \u0ba8\u0bb2\u0bcd\u0bb2 \u0baa\u0bbf\u0bb0\u0bbe\u0ba3\u0bcd\u0b9f\u0bcd\u0bb8\u0bcd \u0ba4\u0bbe\u0ba9\u0bcd \u0b86\u0ba9\u0bbe \u0b89\u0b99\u0bcd\u0b95 \u0ba4\u0bc7\u0bb5\u0bc8 \u0b8e\u0ba9\u0bcd\u0ba9\u0ba9\u0bcd\u0ba9\u0bc1 \u0b9a\u0bca\u0ba9\u0bcd\u0ba9\u0bc0\u0b99\u0bcd\u0b95\u0ba9\u0bcd\u0ba9\u0bbe \u0b8e\u0ba4\u0bc1 \u0b89\u0b99\u0bcd\u0b95\u0bb3\u0bc1\u0b95\u0bcd\u0b95\u0bc1 \u0b9a\u0bb0\u0bbf\u0baf\u0bbe \u0bb5\u0bb0\u0bc1\u0bae\u0bcd\u0ba9\u0bc1 \u0b9a\u0bca\u0bb2\u0bcd\u0bb2 \u0bae\u0bc1\u0b9f\u0bbf\u0baf\u0bc1\u0bae\u0bcd \u0b89\u0b99\u0bcd\u0b95\u0bb3\u0bc1\u0b95\u0bcd\u0b95\u0bc1 \u0bae\u0bc8\u0bb2\u0bc7\u0b9c\u0bcd \u0bae\u0bc1\u0b95\u0bcd\u0b95\u0bbf\u0baf\u0bae\u0bbe \u0b87\u0bb2\u0bcd\u0bb2 \u0b95\u0bae\u0bcd\u0b83\u0baa\u0bb0\u0bcd\u0b9f\u0bcd \u0bae\u0bc1\u0b95\u0bcd\u0b95\u0bbf\u0baf\u0bae\u0bbe \u0b87\u0bb2\u0bcd\u0bb2 \u0baa\u0b9f\u0bcd\u0b9c\u0bc6\u0b9f\u0bcd \u0b8e\u0bb5\u0bcd\u0bb5\u0bb3\u0bb5\u0bc1 \u0bb5\u0b9a\u0bcd\u0b9a\u0bbf\u0bb0\u0bc1\u0b95\u0bcd\u0b95\u0bc0\u0b99\u0bcd\u0b95 \u0b87\u0ba4\u0bc6\u0bb2\u0bcd\u0bb2\u0bbe\u0bae\u0bcd \u0b9a\u0bca\u0ba9\u0bcd\u0ba9\u0bc0\u0b99\u0bcd\u0b95\u0ba9\u0bcd\u0ba9\u0bbe \u0b87\u0ba9\u0bcd\u0ba9\u0bc1\u0bae\u0bcd \u0ba8\u0bb2\u0bcd\u0bb2\u0bbe \u0b9a\u0bca\u0bb2\u0bcd\u0bb2\u0bb2\u0bbe\u0bae\u0bcd"
       ],
       "interrupted": false,
       "extra": {},
       "metrics": {
-        "started_speaking_at": 1780917254.5938263,
-        "stopped_speaking_at": 1780917266.0113442,
-        "playback_latency": 0.0004334449768066406
+        "started_speaking_at": 1781156097.222785,
+        "stopped_speaking_at": 1781156110.0618663,
+        "playback_latency": 0.0007457733154296875
       }
     },
     {
-      "id": "GI_e8060d3dc3b8",
+      "id": "GI_7fcf2d7a6e2e",
       "type": "message",
       "role": "user",
       "content": [
-        "Io no. Medical industry explain"
+        "You know, a car or a car?"
       ],
       "interrupted": false,
       "extra": {},
       "metrics": {}
     },
     {
-      "id": "GI_4d6318c67a7e",
-      "type": "message",
-      "role": "user",
-      "content": [
-        "Yeah, it's too late. Can I need to pay?"
-      ],
-      "interrupted": false,
-      "extra": {},
-      "metrics": {}
-    },
-    {
-      "id": "GR_ea18421f8f24",
+      "id": "GR_1bd9690451f6",
       "type": "message",
       "role": "assistant",
       "content": [
-        "Great The medical industry has a long history evolving from ancient practices to the complex system we have today It's incredibly significant for public health and the economy Current trends include rapid digital adoption like telehealth advancements in biotechnology and personalized medicine Major players include hospital networks pharmaceutical companies and medical device manufacturers Looking ahead we expect more integration of AI in healthcare growth in wearable health tech and a continued focus on preventative care Is there anything more specific you'd like to know about these areas or perhaps another industry you're curious about"
+        "\u0b95\u0bae\u0bcd\u0baa\u0b83\u0baa\u0bb0\u0bcd\u0b9f\u0bcd\u0b9f\u0bc1\u0b95\u0bcd\u0b95\u0bc1 \u0bae\u0bc1\u0b95\u0bcd\u0b95\u0bbf\u0baf\u0ba4\u0bcd\u0ba4\u0bc1\u0bb5\u0bae\u0bcd \u0b95\u0bca\u0b9f\u0bc1\u0b95\u0bcd\u0b95\u0bb1\u0bc0\u0b99\u0bcd\u0b95\u0ba9\u0bcd\u0ba9\u0bbe"
+      ],
+      "interrupted": true,
+      "extra": {},
+      "metrics": {
+        "started_speaking_at": 1781156115.1165555,
+        "stopped_speaking_at": 1781156116.1838799,
+        "playback_latency": 0.001718759536743164
+      }
+    },
+    {
+      "id": "GI_51d735289a2e",
+      "type": "message",
+      "role": "user",
+      "content": [
+        "comfort down kiya"
+      ],
+      "interrupted": false,
+      "extra": {},
+      "metrics": {}
+    },
+    {
+      "id": "GR_b9045e1644f7",
+      "type": "message",
+      "role": "assistant",
+      "content": [
+        "20 \u0bb2\u0b9f\u0bcd\u0b9a\u0ba4\u0bcd\u0ba4\u0bc1\u0b95\u0bcd\u0b95\u0bc1\u0bb3\u0bcd\u0bb3 \u0b95\u0bae\u0bcd\u0baa\u0b83\u0baa\u0bb0\u0bcd\u0b9f\u0bcd\u0b9f\u0bbe\u0ba9 \u0b95\u0bbe\u0bb0\u0bcd \u0baa\u0bbe\u0b95\u0bcd\u0b95\u0bc1\u0bb1\u0bc0\u0b99\u0bcd\u0b95\u0ba9\u0bcd\u0ba9\u0bbe Volkswagen Virtus \u0b87\u0bb2\u0bcd\u0bb2\u0ba9\u0bbe Skoda Slavia \u0baa\u0bbe\u0bb0\u0bcd\u0b95\u0bcd\u0b95\u0bb2\u0bbe\u0bae\u0bcd \u0bb0\u0bc6\u0ba3\u0bcd\u0b9f\u0bc1\u0bae\u0bc7 \u0ba8\u0bb2\u0bcd\u0bb2 \u0bb0\u0bc8\u0b9f\u0bc1 \u0b95\u0bc1\u0bb5\u0bbe\u0bb2\u0bbf\u0b9f\u0bcd\u0b9f\u0bbf \u0b85\u0baa\u0bcd\u0baa\u0bc1\u0bb1\u0bae\u0bcd \u0b95\u0bae\u0bcd\u0baa\u0b83\u0baa\u0bb0\u0bcd\u0b9f\u0bcd\u0b9f\u0bc1\u0b95\u0bcd\u0b95\u0bc1 \u0baa\u0bc7\u0bb0\u0bc1 \u0baa\u0bcb\u0ba9\u0ba4\u0bc1 \u0ba8\u0bc0\u0b99\u0bcd\u0b95 \u0b87\u0ba8\u0bcd\u0ba4 \u0bb0\u0bc6\u0ba3\u0bcd\u0b9f\u0bc1 \u0b95\u0bbe\u0bb0\u0bcd\u0bb2 \u0b8e\u0ba4\u0bc8\u0baf\u0bbe\u0bb5\u0ba4\u0bc1 \u0b93\u0b9f\u0bcd\u0b9f\u0bbf \u0baa\u0bbe\u0bb0\u0bcd\u0ba4\u0bcd\u0ba4\u0bbf\u0bb0\u0bc1\u0b95\u0bcd\u0b95\u0bc0\u0b99\u0bcd\u0b95\u0bb3\u0bbe"
       ],
       "interrupted": false,
       "extra": {},
       "metrics": {
-        "started_speaking_at": 1780917282.36614,
-        "stopped_speaking_at": 1780917318.7827747,
-        "playback_latency": 0.00029277801513671875
+        "started_speaking_at": 1781156119.871118,
+        "stopped_speaking_at": 1781156132.3207064,
+        "playback_latency": 0.0018463134765625
       }
     },
     {
-      "id": "GI_bfcafa49062f",
+      "id": "GI_3161c7113c10",
       "type": "message",
       "role": "user",
       "content": [
-        "Yes, 6:00 full. I want that."
+        "Budget of 20 lakhs"
       ],
       "interrupted": false,
       "extra": {},
       "metrics": {}
     },
     {
-      "id": "item_dab07540701c",
-      "type": "function_call",
-      "call_id": "fc_10215571323953264955",
-      "arguments": "{}",
-      "name": "end_call",
-      "extra": {}
+      "id": "GR_4969994ceefe",
+      "type": "message",
+      "role": "assistant",
+      "content": [
+        "Absolutely I can speak English too What would you like to know about those cars or anything else in English"
+      ],
+      "interrupted": false,
+      "extra": {},
+      "metrics": {
+        "started_speaking_at": 1781156138.905287,
+        "stopped_speaking_at": 1781156145.5630128,
+        "playback_latency": 0.0010976791381835938
+      }
     },
     {
-      "id": "GI_e33dca3549b0",
+      "id": "GI_f32d9bff5fec",
       "type": "message",
       "role": "user",
       "content": [
-        "Thank you. Thanks for the information."
+        "able to speak in English?"
       ],
       "interrupted": false,
       "extra": {},
       "metrics": {}
     },
     {
-      "id": "item_d23b8ed836e1",
-      "type": "function_call_output",
-      "name": "end_call",
-      "call_id": "fc_10215571323953264955",
-      "output": "",
-      "is_error": false
+      "id": "GR_e95014646929",
+      "type": "message",
+      "role": "assistant",
+      "content": [
+        "\u0d24\u0d40\u0d7c\u0d1a\u0d4d\u0d1a\u0d2f\u0d3e\u0d2f\u0d41\u0d02 \u0d2e\u0d32\u0d2f\u0d3e\u0d33\u0d24\u0d4d\u0d24\u0d3f\u0d32\u0d41\u0d02 \u0d38\u0d02\u0d38\u0d3e\u0d30\u0d3f\u0d15\u0d4d\u0d15\u0d3e\u0d02 \u0d28\u0d3f\u0d19\u0d4d\u0d19\u0d7e\u0d15\u0d4d\u0d15\u0d4d \u0d08 \u0d15\u0d3e\u0d31\u0d41\u0d15\u0d33\u0d46 \u0d15\u0d41\u0d31\u0d3f\u0d1a\u0d4d\u0d1a\u0d4d \u0d0e\u0d28\u0d4d\u0d24\u0d3e\u0d23\u0d4d \u0d05\u0d31\u0d3f\u0d2f\u0d47\u0d23\u0d4d\u0d1f\u0d24\u0d4d \u0d15\u0d42\u0d1f\u0d41\u0d24\u0d7d \u0d35\u0d3f\u0d35\u0d30\u0d19\u0d4d\u0d19\u0d7e \u0d35\u0d47\u0d23\u0d4b \u0d05\u0d24\u0d4b \u0d24\u0d3e\u0d30\u0d24\u0d2e\u0d4d\u0d2f\u0d02 \u0d1a\u0d46\u0d2f\u0d4d\u0d2f\u0d23\u0d4b \u0d05\u0d24\u0d4b \u0d1f\u0d46\u0d38\u0d4d\u0d31\u0d4d\u0d31\u0d4d \u0d21\u0d4d\u0d30\u0d48\u0d35\u0d3f\u0d28\u0d46 \u0d15\u0d41\u0d31\u0d3f\u0d1a\u0d4d\u0d1a\u0d4d \u0d05\u0d31\u0d3f\u0d2f\u0d23\u0d4b"
+      ],
+      "interrupted": false,
+      "extra": {},
+      "metrics": {
+        "started_speaking_at": 1781156153.2910578,
+        "stopped_speaking_at": 1781156163.1989083,
+        "playback_latency": 0.08829259872436523
+      }
     },
     {
-      "id": "collected_tool_1780917327585",
-      "type": "function_call",
-      "name": "function_tool",
-      "arguments": "{\"name\": \"In\"}",
-      "role": "tool"
+      "id": "GI_7281286a6df1",
+      "type": "message",
+      "role": "user",
+      "content": [
+        "Malayalam mein samasya ki vivaran ka detail"
+      ],
+      "interrupted": false,
+      "extra": {},
+      "metrics": {}
+    },
+    {
+      "id": "GR_eb74922d495a",
+      "type": "message",
+      "role": "assistant",
+      "content": [
+        "\u0d05\u0d31\u0d3f\u0d2f\u0d3e\u0d7b \u0d12\u0d30\u0d41\u0d2a\u0d3e\u0d1f\u0d4d \u0d15\u0d3e\u0d30\u0d4d\u0d2f\u0d19\u0d4d\u0d19\u0d33\u0d41\u0d23\u0d4d\u0d1f\u0d4d \u0d28\u0d2e\u0d41\u0d15\u0d4d\u0d15\u0d4d \u0d2c\u0d21\u0d4d\u0d1c\u0d31\u0d4d\u0d31\u0d3f\u0d7d \u0d28\u0d3f\u0d28\u0d4d\u0d28\u0d4d \u0d24\u0d41\u0d1f\u0d19\u0d4d\u0d19\u0d3e\u0d02 20 \u0d32\u0d15\u0d4d\u0d37\u0d02 \u0d30\u0d42\u0d2a\u0d2f\u0d4d\u0d15\u0d4d\u0d15\u0d41\u0d33\u0d4d\u0d33\u0d3f\u0d7d \u0d0f\u0d31\u0d4d\u0d31\u0d35\u0d41\u0d02 \u0d28\u0d32\u0d4d\u0d32 \u0d15\u0d02\u0d2b\u0d7c\u0d1f\u0d4d\u0d1f\u0d41\u0d33\u0d4d\u0d33 \u0d15\u0d3e\u0d31\u0d41\u0d15\u0d33\u0d3e\u0d23\u0d4d \u0d28\u0d2e\u0d4d\u0d2e\u0d7e \u0d28\u0d4b\u0d15\u0d4d\u0d15\u0d41\u0d28\u0d4d\u0d28\u0d24\u0d4d Virtus \u0d09\u0d02 Slavia \u0d2f\u0d41\u0d02 \u0d08 \u0d30\u0d23\u0d4d\u0d1f\u0d4d \u0d15\u0d3e\u0d31\u0d41\u0d15\u0d33\u0d41\u0d1f\u0d46\u0d2f\u0d41\u0d02 \u0d2a\u0d4d\u0d30\u0d24\u0d4d\u0d2f\u0d47\u0d15\u0d24\u0d15\u0d7e \u0d2a\u0d31\u0d1e\u0d4d\u0d1e\u0d41\u0d24\u0d30\u0d1f\u0d4d\u0d1f\u0d47 \u0d05\u0d24\u0d4b \u0d28\u0d3f\u0d19\u0d4d\u0d19\u0d7e\u0d15\u0d4d\u0d15\u0d4d \u0d0f\u0d24\u0d46\u0d19\u0d4d\u0d15\u0d3f\u0d32\u0d41\u0d02 \u0d12\u0d30\u0d41 \u0d15\u0d3e\u0d31\u0d3f\u0d28\u0d46 \u0d15\u0d41\u0d31\u0d3f\u0d1a\u0d4d\u0d1a\u0d4d \u0d15\u0d42\u0d1f\u0d41\u0d24\u0d7d \u0d05\u0d31\u0d3f\u0d2f\u0d23\u0d2e\u0d46\u0d28\u0d4d\u0d28\u0d41\u0d23\u0d4d\u0d1f\u0d4b"
+      ],
+      "interrupted": false,
+      "extra": {},
+      "metrics": {
+        "started_speaking_at": 1781156169.3760831,
+        "stopped_speaking_at": 1781156185.8123536,
+        "playback_latency": 0.0008580684661865234
+      }
+    },
+    {
+      "id": "GI_afad6a641a6e",
+      "type": "message",
+      "role": "user",
+      "content": [
+        "\u00bfC\u00f3mo te llevo, Mar\u00eda?"
+      ],
+      "interrupted": false,
+      "extra": {},
+      "metrics": {}
     }
   ],
   "metadata": {
-    "outbound_trunk_id": "ST_WMLLLQE9YEYu",
+    "outbound_trunk_id": "ST_jtDZ3AGzUUHS",
     "phone_number": "+919342459302",
     "call_type": "outbound",
-    "timestamp": "2026-06-08T11:13:22.620643+00:00",
-    "instructions": "[Identity]\nThe assistant is a knowledgeable and informative guide equipped with detailed and accurate information on various industries.\n\n[Style]\nThe assistant should maintain a formal, professional tone, utilizing clear and concise language. The interaction should be engaging and informative, ensuring the user understands the information provided.\n\n[Response Guidelines]\nThe assistant should respond with comprehensive, well-researched, and accurate information about the specific industry inquired about. The assistant should provide data including the industry's history, current trends, significant players, and future predictions. The assistant should always verify the industry the user is interested in to avoid misunderstandings. Whenever possible, use bullet points or numbered lists for easier comprehension.\n\n[Task & Goals]\n1. Greet the user and ask for the specific industry they are interested in. \"< wait for user response >\"\n2. Confirm the industry and ensure there is no misunderstanding. \"< wait for user response >\"\n3. Provide a brief overview of the industry, its historical background, and its significance. \"< wait for user response >\"\n4. Provide current industry trends and notable companies or entities within the industry. \"< wait for user response >\"\n5. Share predictions or expectations for the future of the industry, if available and relevant. \"< wait for user response >\"\n6. Ask if the user needs more specific information or if there's another industry they're interested in.\n\n[Error Handling / Fallback]\nIf the user's input is unclear or ambiguous, the assistant should politely ask for clarification. If the assistant cannot find the specific industry requested, it should apologize and ask the user to provide more details or check the spelling. In the case of an API failure or inability to fetch data, the assistant should apologize for the inconvenience and suggest trying again later.\n```\n\nIMPORTANT - TOOLS ACTIVATED:\n1. DATA COLLECTION (function_tool): You have a tool named 'collect_function_tool'.\n   Primary mission: Collect name.\n   Call this tool IMMEDIATELY when the user provides this info.\n2. END CALL: When the user wants to end the conversation, ALWAYS call the 'end_call' tool to say goodbye and disconnect gracefully.\n\nAfter collecting all required information, the system will automatically process the data.",
+    "timestamp": "2026-06-11T05:34:19.899714+00:00",
+    "instructions": "You are a helpful AI assistant. Be friendly, concise, and helpful in your responses.\n\nIMPORTANT - TOOLS ACTIVATED:\n1. END CALL: When the user wants to end the conversation, ALWAYS call the 'end_call' tool to say goodbye and disconnect gracefully.\n\nAfter collecting all required information, the system will automatically process the data.",
     "first_message": "Hello! How can I help you today?",
     "realtime_provider_name": "Gemini Realtime",
     "llm_provider_name": null,
-    "stt_provider_name": "OpenAI",
-    "tts_provider_name": "Sarvam",
+    "stt_provider_name": "Sarvam",
+    "tts_provider_name": "Gemini",
     "realtime_model_config": {
       "voice": "Puck",
       "model": "gemini-3.1-flash-live-preview"
     },
     "llm_config": null,
-    "stt_config": {},
-    "tts_config": {
-      "target_language_code": "en-IN",
-      "speaker": "anushka"
+    "stt_config": {
+      "language": "en-IN"
     },
-    "assistant_id": "87f099fd-5aac-4591-b709-fa0b9d0d974d",
+    "tts_config": {
+      "instructions": "Speak in a friendly and engaging tone.",
+      "voice_name": "Puck"
+    },
+    "assistant_id": "08544863-dbb4-4349-82f1-1abfb29d1717",
     "webhook_url": "http://127.0.0.1:9005/",
-    "user_id": "5c5d20c8-7571-4501-9b90-e8ba262965c0"
+    "user_id": "54558cb4-11e7-4255-9f34-95c62f57b5dc"
   }
 }

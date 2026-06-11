@@ -159,20 +159,20 @@ export default function SignIn() {
           {/* Main Content: Value Proposition Showcase */}
           <div className="flex-grow flex items-center justify-center">
             <div className="space-y-12 w-full max-w-lg">
-              <div className="space-y-4">
+              <div className="space-y-2">
                 {/* Company Logo */}
-                <div className="flex justify-center">
+                <div className="flex justify-start mb-2">
                   <img
                     src={cristy.src}
                     alt="Company Logo"
-                    className="max-w-[250px] w-full h-auto"
+                    className="max-w-[350px] w-full h-auto"
                   />
                 </div>
 
                 <h1 className="text-4xl font-extrabold text-gray-900 leading-snug">
                   <span className="text-transparent bg-clip-text bg-gradient-to-r from-emerald-500 to-teal-500 hover:from-emerald-600 hover:to-teal-600">Unlock </span>
                   <span className="text-black-600">Powerful,</span>
-                  <span className="text-transparent bg-clip-text bg-gradient-to-r from-emerald-500 to-teal-500 hover:from-emerald-600 hover:to-teal-600">Velvoice Agents.</span>
+                  <span className="text-transparent bg-clip-text bg-gradient-to-r from-emerald-500 to-teal-500 hover:from-emerald-600 hover:to-teal-600">Ficodo Agents.</span>
                 </h1>
                 <p className="text-gray-600 text-lg">
                   Create your account to start managing your multilingual voice assistants instantly.
@@ -218,7 +218,7 @@ export default function SignIn() {
                 <img
                   src={cristy.src}
                   alt="Company Logo"
-                  className="max-w-[200px] w-full h-auto"
+                  className="max-w-[280px] w-full h-auto"
                 />
               </div>
               <h2 className="text-2xl lg:text-4xl font-extrabold text-black relative flex justify-center">Welcome Back !</h2>

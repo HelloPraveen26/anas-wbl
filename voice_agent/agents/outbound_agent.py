@@ -49,7 +49,7 @@ load_dotenv(".env", override=True)
 
 
 # Helper function
-async def _wait_for_participant(room: rtc.Room, timeout: float = 10.0) -> bool:
+async def _wait_for_participant(room: rtc.Room, timeout: float = 45.0) -> bool:
     """Wait for a remote participant to connect. Returns True if connected, False if timeout."""
     if room.remote_participants:
         logger.info("Participant already connected")
