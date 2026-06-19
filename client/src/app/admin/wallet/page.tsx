@@ -132,7 +132,7 @@ function WalletContent() {
                     key: formData.key,
                     amount: formData.amount,
                     currency: formData.currency,
-                    name: formData.name || 'Ficodo Agent',
+                    name: formData.name || 'Velvoice Agent',
                     description: formData.description || 'Wallet Top Up',
                     order_id: formData.orderId,
                     handler: async function (response: any) {

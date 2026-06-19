@@ -26,6 +26,7 @@ import { ChatLog } from "../chat-logs/entities/chat-log.entity";
 import { Payment } from "../payment/entities/payment.entity";
 import { ToolConfig } from "../assistant/entities/tool-config.entity";
 import { File } from "../file-storage/entities/file.entity";
+import { CallCampaign } from "../call-campaign/entities/call-campaign.entity";
 
 config();
 
@@ -59,6 +60,7 @@ export const AppDataSource = new DataSource({
     Payment,
     ToolConfig,
     File,
+    CallCampaign,
   ],
   migrations: [__dirname + "/migrations/*.{ts,js}"],
   migrationsTableName: "migrations",

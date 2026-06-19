@@ -67,12 +67,6 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
                             <Shield className="w-6 h-6 text-white" />
                         </div>
                     )}
-                    <button
-                        onClick={() => setIsSidebarOpen(!isSidebarOpen)}
-                        className="p-1.5 rounded-lg hover:bg-gray-100 text-gray-400"
-                    >
-                        {isSidebarOpen ? <X size={20} /> : <Menu size={20} />}
-                    </button>
                 </div>
 
                 <nav className="flex-1 px-4 py-4 space-y-2">

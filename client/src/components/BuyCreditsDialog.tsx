@@ -164,7 +164,7 @@ export function BuyCreditsDialog({
           key: paymentData.formData.key,
           amount: paymentData.formData.amount,
           currency: paymentData.formData.currency || "INR",
-          name: paymentData.formData.name || "Ficodo Agent",
+          name: paymentData.formData.name || "Velvoice Agent",
           description: paymentData.formData.description || "Wallet Top Up",
           order_id: paymentData.formData.orderId,
           handler: async function (response: any) {

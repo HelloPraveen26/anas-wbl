@@ -95,46 +95,46 @@ const config: Config = {
           11: "#1B1B2E",
           12: "#2E2A41",
           13: "#6C7275",
+          14: "#1A1D3A", // Custom Deep Navy Background
         },
         emerald: {
-          50: "#eef4ff",
-          100: "#d9e6ff",
-          200: "#b3ccff",
-          300: "#8cb2ff",
-          400: "#6699ff",
-          500: "#3881F4", // Primary
-          600: "#2f6fe0",
-          700: "#255dcc",
-          800: "#1c4bb8",
-          900: "#1239a3",
+          50: "#fff4f2",
+          100: "#ffe3dc",
+          200: "#ffc7b8",
+          300: "#ffaa94",
+          400: "#ff8f78",
+          500: "#FF8A71", // Primary (Coral)
+          600: "#e6765f",
+          700: "#cc624e",
+          800: "#b34f3c",
+          900: "#993b2b",
         },
 
         green: {
-          50: "#eef4ff",
-          100: "#d9e6ff",
-          200: "#b3ccff",
-          300: "#8cb2ff",
-          400: "#6699ff",
-          500: "#3881F4", // Primary
-          600: "#2f6fe0",
-          700: "#255dcc",
-          800: "#1c4bb8",
-          900: "#1239a3",
+          50: "#f0fdf4",
+          100: "#dcfce7",
+          200: "#bbf7d0",
+          300: "#86efac",
+          400: "#4ade80",
+          500: "#FF8A71", // Keeping button primary as coral but maybe should be distinct
+          600: "#e6765f",
+          700: "#cc624e",
+          800: "#b34f3c",
+          900: "#993b2b",
         },
 
         teal: {
-          50: "#f1f2ff",
-          100: "#e0e2ff",
-          200: "#c2c6ff",
-          300: "#a3a9ff",
-          400: "#858dff",
-          500: "#5C62F6", // Secondary
-          600: "#4c51e0",
-          700: "#3c40c9",
-          800: "#2c2fb3",
-          900: "#1c1f9c",
-        },
-
+          50: "#fff5f3",
+          100: "#ffe6e1",
+          200: "#ffcec6",
+          300: "#ffb5aa",
+          400: "#ff9d8f",
+          500: "#FFC876", // Different (Yellow/Orange) for gradients
+          600: "#e0af68",
+          700: "#cc9e5a",
+          800: "#b38a4e",
+          900: "#997642",
+        }
       },
       fontFamily: {
         sans: ["var(--font-sora)", ...fontFamily.sans],

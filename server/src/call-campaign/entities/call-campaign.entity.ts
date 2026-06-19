@@ -25,7 +25,7 @@ export class CallCampaign {
   @PrimaryGeneratedColumn("uuid")
   id: string;
 
-  @Column({ name: "agent_phone", length: 50 })
+  @Column({ name: "agent_phone", length: 50, nullable: true })
   agentPhone: string;
 
   @Column({ name: "customer_phone", length: 50 })

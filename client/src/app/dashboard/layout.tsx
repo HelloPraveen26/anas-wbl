@@ -22,7 +22,6 @@ import {
   AudioWaveform,
   RefreshCw,
   Menu,
-  X,
   MessageSquare,
 } from "lucide-react";
 import { Alert, AlertDescription } from "@/components/ui/alert";
@@ -237,13 +236,7 @@ export default function DashboardLayout({ children }: DashboardLayoutProps) {
             <img src={cristy.src} alt="Company Logo" className="h-10 w-auto" />
           </div>
           {/* Mobile Close Button */}
-          <button
-            onClick={() => setIsMobileSidebarOpen(false)}
-            className="md:hidden p-2 rounded-lg hover:bg-emerald-50 transition-colors flex-shrink-0"
-            aria-label="Close sidebar"
-          >
-            <X className="w-6 h-6 text-gray-600" />
-          </button>
+
         </div>
 
         {/* Navigation */}
