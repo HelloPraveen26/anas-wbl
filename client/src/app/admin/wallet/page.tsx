@@ -132,7 +132,7 @@ function WalletContent() {
                     key: formData.key,
                     amount: formData.amount,
                     currency: formData.currency,
-                    name: formData.name || 'Bizgenix Voice Agent',
+                    name: formData.name || 'Bizgenix Ai Agent',
                     description: formData.description || 'Wallet Top Up',
                     order_id: formData.orderId,
                     handler: async function (response: any) {
