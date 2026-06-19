@@ -95,46 +95,31 @@ const config: Config = {
           11: "#1B1B2E",
           12: "#2E2A41",
           13: "#6C7275",
-          14: "#1A1D3A", // Custom Deep Navy Background
         },
         emerald: {
-          50: "#fff4f2",
-          100: "#ffe3dc",
-          200: "#ffc7b8",
-          300: "#ffaa94",
-          400: "#ff8f78",
-          500: "#FF8A71", // Primary (Coral)
-          600: "#e6765f",
-          700: "#cc624e",
-          800: "#b34f3c",
-          900: "#993b2b",
+          50: "#f0faf4",
+          100: "#d6f2e0",
+          200: "#aee5c4",
+          300: "#7dd4a4",
+          400: "#4fc282",
+          500: "#2eaa63",  // ← core green from logo
+          600: "#258f52",
+          700: "#1d7342",
+          800: "#155832",
+          900: "#0d3d22",
         },
-
         green: {
-          50: "#f0fdf4",
-          100: "#dcfce7",
-          200: "#bbf7d0",
-          300: "#86efac",
-          400: "#4ade80",
-          500: "#FF8A71", // Keeping button primary as coral but maybe should be distinct
-          600: "#e6765f",
-          700: "#cc624e",
-          800: "#b34f3c",
-          900: "#993b2b",
+          50: "#f0faf4",
+          100: "#d6f2e0",
+          200: "#aee5c4",
+          300: "#7dd4a4",
+          400: "#4fc282",
+          500: "#2eaa63",  // ← core green from logo
+          600: "#258f52",
+          700: "#1d7342",
+          800: "#155832",
+          900: "#0d3d22",
         },
-
-        teal: {
-          50: "#fff5f3",
-          100: "#ffe6e1",
-          200: "#ffcec6",
-          300: "#ffb5aa",
-          400: "#ff9d8f",
-          500: "#FFC876", // Different (Yellow/Orange) for gradients
-          600: "#e0af68",
-          700: "#cc9e5a",
-          800: "#b38a4e",
-          900: "#997642",
-        }
       },
       fontFamily: {
         sans: ["var(--font-sora)", ...fontFamily.sans],

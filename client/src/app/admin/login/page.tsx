@@ -122,7 +122,7 @@ export default function AdminSignIn() {
                             Whitelabel Administrator
                         </div>
                         <h1 className="text-5xl font-black text-gray-900 leading-tight">
-                            Control Your <span className="text-emerald-600"> Velvoice </span> Hub
+                            Control Your <span className="text-emerald-600">  </span> Hub
                         </h1>
                         <p className="text-gray-600 text-xl max-w-md">
                             Access the central hub to provision users, manage balances, and monitor your AI voice infrastructure.
