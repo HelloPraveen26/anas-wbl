@@ -37,9 +37,8 @@ import { CreateAssistantModal } from "@/components/CreateAssistantModal";
 import { TemplateSelectionModal } from "@/components/flow-builder/TemplateSelectionModal";
 import { authManager } from "@/lib/auth";
 import { getApiBaseUrl } from "@/lib/api";
-import LiveKitApplication from "@/app/livekit-talk-agent";
-import AIVOCOApplication from "@/app/aivoco-agent";
 import FlowBuilderModule from "@/components/flow-builder/FlowBuilderModule";
+import { WebCallPanel } from "@/components/livekit/web-call-panel";
 
 // ...existing code...
 // (All interfaces and hooks/logic preserved exactly as in the original file)
@@ -325,7 +324,6 @@ export default function AssistantEditPage() {
   const [loading, setLoading] = useState(false);
 
   const [showLiveKitModal, setShowLiveKitModal] = useState(false);
-  const [showAivocoModal, setShowAivocoModal] = useState(false);
   const [showFlowBuilderModal, setShowFlowBuilderModal] = useState(false);
   const [showTemplateSelectionModal, setShowTemplateSelectionModal] = useState(false);
   const [flowBuilderInitialValue, setFlowBuilderInitialValue] = useState<any>(null);
@@ -1066,7 +1064,12 @@ export default function AssistantEditPage() {
   const currentAssistant = assistants.find((a) => a.id === assistantId);
 
   return (
-    <div className="min-h-screen bg-gradient-to-br from-emerald-50 via-white to-teal-50">
+    <div className="flex min-h-screen bg-gradient-to-br from-emerald-50 via-white to-teal-50 w-full overflow-hidden">
+      <div
+        className={`flex-grow min-w-0 h-full overflow-y-auto [&::-webkit-scrollbar]:hidden [-ms-overflow-style:none] [scrollbar-width:none] ${
+          showLiveKitModal ? "max-w-[calc(100%-380px)]" : ""
+        }`}
+      >
       {/* Header */}
       <div className="bg-white/80 backdrop-blur-sm border-b border-emerald-100 sticky top-0 z-10 shadow-sm">
         <div className="max-w-7xl mx-auto px-3 md:px-6 py-2 md:py-4">
@@ -1121,6 +1124,18 @@ export default function AssistantEditPage() {
             </div>
 
             <div className="flex flex-wrap items-center gap-1.5 md:gap-3 w-full lg:w-auto">
+              <Button
+                onClick={() => setShowLiveKitModal(true)}
+                size="sm"
+                variant="outline"
+                className="border-blue-300 text-blue-700 hover:bg-blue-50 flex-1 sm:flex-initial text-xs md:text-sm h-8 md:h-9"
+                disabled={!assistantId}
+              >
+                <Phone className="w-3.5 h-3.5 md:w-4 md:h-4 mr-1" />
+                <span className="hidden sm:inline">Talk to Agent</span>
+                <span className="sm:hidden">Talk</span>
+              </Button>
+
               <Button
                 onClick={handlePublishAssistant}
                 size="sm"
@@ -1941,28 +1956,7 @@ export default function AssistantEditPage() {
         </div>
       </div>
 
-      {/* LiveKit Modal */}
-      <Modal
-        open={showLiveKitModal}
-        onCancel={() => setShowLiveKitModal(false)}
-        footer={null}
-        width={900}
-      >
-        <LiveKitApplication />
-      </Modal>
-
-      {/* AIVOCO Modal */}
-      <Modal
-        open={showAivocoModal}
-        onCancel={() => setShowAivocoModal(false)}
-        footer={null}
-        width={900}
-      >
-        <AIVOCOApplication
-          systemPrompt={systemPrompt}
-          firstMessage={firstMessage}
-        />
-      </Modal>
+      {/* Modals removed in favor of LiveKit Web Call sidebar */}
 
       {/* Template Selection Modal */}
       <TemplateSelectionModal
@@ -2115,6 +2109,15 @@ export default function AssistantEditPage() {
           </div>
         </div>
       </Modal>
+      </div>
+
+      {/* Web Call Sidebar */}
+      {showLiveKitModal && (
+        <WebCallPanel
+          assistantId={assistantId}
+          onClose={() => setShowLiveKitModal(false)}
+        />
+      )}
     </div>
   );
 }

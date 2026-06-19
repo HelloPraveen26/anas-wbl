@@ -1,6 +1,9 @@
 """Dynamic tool handling and data collection for voice agents"""
+
+import json
 import logging
-from typing import Dict
+import os
+from typing import Any, Dict
 
 import aiohttp
 from livekit.agents import RunContext, function_tool
@@ -13,11 +16,11 @@ logger = logging.getLogger("handlers")
 class DynamicToolHandler:
     """Handles dynamic tool configuration and data collection with metadata pre-population"""
 
-    def __init__(self, tool_config: dict, assistant_id: str, metadata: dict = None):
+    def __init__(self, tool_config: dict, assistant_id: str, metadata: dict | None = None):
         """Initialize tool handler for a SINGLE tool"""
         self.tool_config = tool_config
         self.tool_name = tool_config.get("toolName", "unknown_tool")
-        self.webhook_url = tool_config.get("webhookUrl")
+        self.webhook_url: str | None = tool_config.get("webhookUrl")
         self.assistant_id = assistant_id
         self.collected_data = {}
         self.metadata = metadata or {}
@@ -74,7 +77,6 @@ class DynamicToolHandler:
         self.collected_data[actual_key] = value
         logger.info(f"✅ [{self.tool_name}] STORED: {actual_key} = {value}")
 
-
     def get_missing_parameters(self):
         """Get list of parameters that haven't been collected yet"""
         if not self.tool_config:
@@ -94,162 +96,149 @@ class DynamicToolHandler:
         """Add a message to the internal transcript for summary generation"""
         self.transcript.append(f"{role.capitalize()}: {text}")
 
-    async def get_auto_summary(self):
-        """Generate a natural, conversational summary of the call based on what actually occurred"""
-        if not self.transcript:
-            return "The call disconnected immediately after establishing a connection, before any conversation could take place."
-
-        # Attempt to use OpenAI if the key is available
-        from openai import AsyncOpenAI
-        import os
-
-        api_key = os.getenv("OPENAI_API_KEY")
-        if api_key:
-            try:
-                client = AsyncOpenAI(api_key=api_key)
-                transcript_text = "\n".join(self.transcript)
-                
-                details = []
-                for k, v in self.collected_data.items():
-                    if v and v != "not available" and "summary" not in k.lower():
-                        details.append(f"- {k}: {v}")
-                details_text = "\n".join(details) if details else "None"
-
-                prompt = (
-                    "You are an expert call center analyzer. Your task is to generate a concise, accurate, and professional summary of the telephone conversation based ONLY on the provided transcription and collected call data.\n\n"
-                    "RULES:\n"
-                    "1. Write the summary in a natural, conversational, third-person narrative format (e.g., 'The caller introduced themselves as John...').\n"
-                    "2. Do not use bullet points or lists. Provide a single paragraph summary.\n"
-                    "3. Highlight key information collected (like name, phone number, appointment time, reason for call, etc.).\n"
-                    "4. If the call was dropped or very short, mention that.\n"
-                    "5. Keep it concise (2-4 sentences max).\n\n"
-                    f"### Collected Parameters:\n{details_text}\n\n"
-                    f"### Transcription:\n{transcript_text}\n\n"
-                    "### Summary:"
-                )
-
-                response = await client.chat.completions.create(
-                    model="gpt-4o-mini",
-                    messages=[
-                        {"role": "system", "content": "You are a professional assistant that generates perfect call summaries."},
-                        {"role": "user", "content": prompt}
-                    ],
-                    max_tokens=150,
-                    temperature=0.3,
-                )
-                summary = response.choices[0].message.content.strip()
-                if summary:
-                    logger.info(f"✨ [OpenAI] Successfully generated call summary: {summary}")
-                    return summary
-            except Exception as e:
-                logger.error(f"❌ [OpenAI] Failed to generate summary: {e}. Falling back to rule-based summary.")
-
-        # Fallback to local rule-based generation
+    def get_auto_summary(self):
+        """Generate a concise summary from the call data and transcript"""
         has_user_speech = any("User:" in line for line in self.transcript)
         has_agent_speech = any("Assistant:" in line for line in self.transcript)
 
-        if has_agent_speech and not has_user_speech:
-            return "The assistant greeted the caller, but the caller remained silent and disconnected without responding."
+        if not self.transcript and not self.collected_data:
+            return "Call disconnected immediately after connection."
 
-        # Dynamically inspect collected or extracted parameters for a rich narrative
-        details = {}
-        for k, v in self.collected_data.items():
-            if v and v != "not available" and "summary" not in k.lower():
-                details[k.lower()] = v
+        if has_agent_speech and not has_user_speech and not self.collected_data:
+            return "Silent call. Agent greeted user, but there was no response."
 
-        # Extract context dynamically from the transcript
-        import re
-        user_lines = []
-        for line in self.transcript:
-            if line.startswith("User:"):
-                user_lines.append(line[len("User:"):].strip())
-        user_text = " ".join(user_lines)
+        summary_parts = []
+        if self.collected_data:
+            summary_parts.append(
+                f"User provided: {', '.join(self.collected_data.keys())}"
+            )
 
-        # Dynamic name and phone extraction from the conversation text
-        extracted_name = None
-        name_match = re.search(r"\b(?:my name is|this is|i'm|i am)\s+([A-Za-z]+)", user_text, re.IGNORECASE)
-        if name_match:
-            extracted_name = name_match.group(1).capitalize()
+        missing = self.get_missing_parameters()
+        missing = [p for p in missing if "summary" not in p.lower()]
 
-        extracted_phone = None
-        digits_only = re.sub(r"[^\d]", "", user_text)
-        phone_match = re.search(r"\b\d{10}\b", digits_only)
-        if phone_match:
-            extracted_phone = phone_match.group(0)
-
-        # Build natural narrative sentences dynamically
-        intro = "The caller answered the call. "
-        
-        name_val = details.get("name") or details.get("customer_name") or extracted_name
-        phone_val = details.get("phone") or details.get("phonenumber") or details.get("phone_number") or extracted_phone
-        
-        if name_val:
-            intro += f"The caller introduced themselves as {name_val}. "
+        if not self.collected_data:
+            return "Call ended early. Conversation occurred but no data collected."
+        elif missing:
+            return f"{'. '.join(summary_parts)}. Missing: {', '.join(missing)}. Abrupt hang-up."
         else:
-            intro += "The caller engaged in conversation with the assistant. "
+            return (
+                f"{'. '.join(summary_parts)}. All information collected successfully."
+            )
 
-        info_sentences = []
-        if phone_val:
-            info_sentences.append(f"provided their contact number as {phone_val}")
+    async def _post_process_with_llm(self, transcript: str):
+        """Use OpenAI to extract parameters and generate call summary post-call"""
+        api_key = os.getenv("OPENAI_API_KEY")
+        if not api_key:
+            logger.warning("⚠️ OPENAI_API_KEY not found. Skipping LLM post-processing.")
+            return {}
 
-        # Add any other dynamically collected keys
-        for key, val in details.items():
-            if key not in ["name", "customer_name", "phone", "phonenumber", "phone_number"] and val != "not available":
-                readable_key = key.replace("_", " ").replace("appointmet", "appointment")
-                info_sentences.append(f"shared their {readable_key} ({val})")
-
-        if info_sentences:
-            if len(info_sentences) == 1:
-                intro += f"During the call, they {info_sentences[0]}."
-            elif len(info_sentences) == 2:
-                intro += f"During the call, they {info_sentences[0]} and {info_sentences[1]}."
-            else:
-                intro += f"During the call, they {', '.join(info_sentences[:-1])}, and {info_sentences[-1]}."
+        params = self.tool_config.get("parameters", {}) if self.tool_config else {}
+        # Filter out parameters that we already collected successfully
+        missing_params = {}
+        need_summary = False
         
-        # Check call termination style
-        if len(self.transcript) <= 3:
-            intro += " The conversation was brief and ended with an abrupt hang-up."
-        else:
-            intro += " The call concluded after a natural interaction with the assistant."
+        for p_name, p_cfg in params.items():
+            normalized_p = p_name.strip().lower()
+            if "summary" in normalized_p or "call_summary" in normalized_p:
+                need_summary = True
+                continue
+                
+            val = self.collected_data.get(p_name)
+            if not val or val == "not available":
+                missing_params[p_name] = p_cfg
 
-        return intro
+        if not missing_params and not need_summary:
+            logger.info(f"⏭️ [{self.tool_name}] No missing parameters or summary requested. Skipping LLM call.")
+            return {}
 
-    async def send_to_webhook(self, is_final: bool = False, session = None):
+        logger.info(f"🤖 [{self.tool_name}] Invoking post-call LLM for parameter extraction & natural summary...")
+        try:
+            from openai import AsyncOpenAI
+            client = AsyncOpenAI(api_key=api_key)
+            
+            schema_desc = ""
+            for name, cfg in missing_params.items():
+                schema_desc += f"- {name} (type: {cfg.get('type', 'string')}): {cfg.get('description', name)}\n"
+                
+            prompt = f"""
+You are an expert call analysis assistant. Analyze the conversation transcript between the User and the Agent below.
+
+Transcript:
+\"\"\"
+{transcript}
+\"\"\"
+
+Task 1: Extract Parameters
+We need to extract the following parameters from the conversation if they were mentioned by the user:
+{schema_desc}
+Only extract values that are clearly present in the conversation. Do not guess or invent information. If a parameter was not mentioned or is not clear, do not include it.
+
+Task 2: Generate Call Summary
+{"Generate a natural, clear summary of what conversation actually happened between the user and the agent. Focus on describing the flow of dialogue, what the user said, what the agent said, and the call's outcome. Avoid robotic templates." if need_summary else "Do not generate a summary."}
+
+Your response must be a valid JSON object with the following structure:
+{{
+  "extracted_parameters": {{
+     "param_name": "extracted_value"
+  }},
+  "call_summary": "Your natural call summary here"
+}}
+Return ONLY the raw JSON object. Do not include markdown formatting or extra text.
+"""
+            response = await client.chat.completions.create(
+                model="gpt-4o-mini",
+                messages=[
+                    {"role": "system", "content": "You are a helpful assistant that returns only valid JSON."},
+                    {"role": "user", "content": prompt}
+                ],
+                temperature=0.2,
+                response_format={"type": "json_object"}
+            )
+            
+            result_text = response.choices[0].message.content
+            import json
+            result = json.loads(result_text)
+            logger.info(f"✅ [{self.tool_name}] LLM response successfully parsed: {result}")
+            return result
+        except Exception as e:
+            logger.error(f"❌ [{self.tool_name}] Error in post-call LLM processing: {e}")
+            return {}
+
+    async def send_to_webhook(self, is_final: bool = False, room_name: str | None = None, history: dict | None = None):
         """Send collected data to backend for webhook routing"""
         try:
-            # Resolve transcript from session history if provided
-            if session is not None:
-                history_items = []
-                if hasattr(session, "history") and hasattr(session.history, "to_dict"):
-                    history_items = session.history.to_dict().get("items", [])
-                elif hasattr(session, "chat_ctx") and hasattr(session.chat_ctx, "messages"):
-                    chat_ctx = session.chat_ctx
-                    import time
-                    for m in chat_ctx.messages:
-                        role_str = str(m.role).lower()
-                        if "user" in role_str: role_str = "user"
-                        elif "assistant" in role_str: role_str = "assistant"
-                        history_items.append({
-                            "id": getattr(m, "id", f"msg_{int(time.time()*1000)}"),
-                            "type": "message",
-                            "role": role_str,
-                            "content": [str(m.content)] if not isinstance(m.content, list) else [str(c) for c in m.content],
-                            "interrupted": False
-                        })
-                
-                # Format history items into readable transcript strings
-                session_transcript = []
-                for item in history_items:
-                    if item.get("type") == "message":
-                        role = item.get("role", "unknown").capitalize()
-                        content_list = item.get("content", [])
-                        content_str = " ".join([str(c) for c in content_list]) if content_list else ""
-                        if content_str:
-                            session_transcript.append(f"{role}: {content_str}")
-                
-                if session_transcript:
-                    self.transcript = session_transcript
+            # 1. Format the transcript
+            formatted_transcript = ""
+            if history:
+                lines = []
+                for msg in history.get("messages", []):
+                    role = msg.get("role", "")
+                    content = msg.get("content", "")
+                    if not content:
+                        continue
+                    if role == "user":
+                        display_role = "User"
+                    elif role == "assistant":
+                        display_role = "Agent"
+                    elif role == "system":
+                        continue
+                    else:
+                        display_role = role.capitalize()
+                    lines.append(f"{display_role}: {content}")
+                formatted_transcript = "\n".join(lines)
+            
+            if not formatted_transcript and self.transcript:
+                formatted_transcript = "\n".join(self.transcript)
 
+            # 2. Run post-call LLM extraction and summarization
+            llm_result = {}
+            if is_final and formatted_transcript:
+                llm_result = await self._post_process_with_llm(formatted_transcript)
+
+            extracted_params = llm_result.get("extracted_parameters", {})
+            llm_summary = llm_result.get("call_summary", "")
+
+            # 3. Build complete_data payload
             complete_data = {}
             if self.tool_config and self.tool_config.get("parameters"):
                 params = self.tool_config.get("parameters", {})
@@ -257,101 +246,56 @@ class DynamicToolHandler:
                     found_value = "not available"
                     normalized_param = param_name.strip().lower()
 
+                    # Check dynamically collected data
                     for collected_key, value in self.collected_data.items():
                         if collected_key.strip().lower() == normalized_param:
                             found_value = value
                             break
 
+                    # If not found dynamically, check LLM-extracted data
+                    if found_value == "not available":
+                        for ext_key, ext_val in extracted_params.items():
+                            if ext_key.strip().lower() == normalized_param:
+                                found_value = ext_val
+                                # Store it in collected_data so it is saved locally
+                                self.collected_data[param_name] = ext_val
+                                break
+
+                    # Handle summary fields
                     if found_value == "not available" and (
                         "summary" in normalized_param
                         or "call_summary" in normalized_param
                     ):
                         if is_final:
-                            found_value = await self.get_auto_summary()
+                            if llm_summary:
+                                found_value = llm_summary
+                            else:
+                                found_value = self.get_auto_summary()
                         else:
                             found_value = "Summary pending end of call"
 
-                    # 🔮 Completely Generic Dynamic Fallback Extraction (No Hardcoding!)
-                    if found_value == "not available" and self.transcript:
-                        import re
-                        # Extract and concatenate all text spoken by the user
-                        user_lines = []
-                        for line in self.transcript:
-                            if line.startswith("User:"):
-                                user_lines.append(line[len("User:"):].strip())
-                        user_text = " ".join(user_lines)
-
-                        # 1. Specialized phone number extraction (digits-based)
-                        if any(k in normalized_param for k in ["phone", "number", "mobile"]):
-                            digits_only = re.sub(r"[^\d]", "", user_text)
-                            phone_match = re.search(r"\b\d{10}\b", digits_only)
-                            if phone_match:
-                                found_value = phone_match.group(0)
-                                logger.info(f"🔮 [Dynamic Fallback] Extracted 10-digit phone '{found_value}'")
-                            else:
-                                phone_match = re.search(r"\b\d{7,15}\b", digits_only)
-                                if phone_match:
-                                    found_value = phone_match.group(0)
-                                    logger.info(f"🔮 [Dynamic Fallback] Extracted {len(found_value)}-digit phone '{found_value}'")
-
-                        # 2. Specialized common name introduction patterns
-                        if found_value == "not available" and "name" in normalized_param:
-                            name_patterns = [
-                                r"\b(?:my name is|this is|i'm|i am)\s+([A-Za-z]+)",
-                                r"\b(?:it's|it is)\s+([A-Za-z]+)"
-                            ]
-                            for pattern in name_patterns:
-                                match = re.search(pattern, user_text, re.IGNORECASE)
-                                if match:
-                                    found_value = match.group(1).capitalize()
-                                    logger.info(f"🔮 [Dynamic Fallback] Extracted name '{found_value}' from introduction")
-                                    break
-
-                        # 3. Completely Generic Dynamic Regex (matches ANY parameter key dynamically!)
-                        if found_value == "not available":
-                            # Clean parameter name to get alpha-numeric words
-                            clean_param = re.sub(r"[^\w\s]", "", normalized_param)
-                            words = [w for w in clean_param.split() if len(w) > 2]
-                            
-                            if words:
-                                # Create fuzzy keyword pattern to handle typos (e.g. "appointmet" -> "appoi\w*")
-                                fuzzed_words = []
-                                for w in words:
-                                    if len(w) > 5:
-                                        fuzzed_words.append(re.escape(w[:5]) + r"\w*")
-                                    else:
-                                        fuzzed_words.append(re.escape(w))
-                                
-                                keyword_pattern = r"(?:" + "|".join(fuzzed_words) + r")"
-                                combined_pattern = r"\w*".join([re.escape(w[:4] if len(w) > 4 else w) for w in words])
-                                keyword_pattern = r"(?:" + combined_pattern + r"|" + keyword_pattern + r")"
-                                
-                                dynamic_regex = r"\b" + keyword_pattern + r"\s+(?:is|on|at|for|to|value|of|scheduled for|scheduled on)?\s*([^,\.\?]+)"
-                                match = re.search(dynamic_regex, user_text, re.IGNORECASE)
-                                if match:
-                                    found_value = match.group(1).strip()
-                                    logger.info(f"🔮 [Dynamic Fallback] Dynamically matched parameter '{param_name}' with value '{found_value}'")
-
-                    if found_value:
-                        self.collected_data[param_name] = found_value
                     complete_data[param_name] = found_value
             else:
-                complete_data = dict(self.collected_data)
+                complete_data = {**self.collected_data, **extracted_params}
 
-            # Ensure chat logs and formatted transcript are included in the webhook payload
-            complete_data["chat_logs"] = list(self.transcript)
-            complete_data["chatLogs"] = list(self.transcript)
-            complete_data["transcript"] = "\n".join(self.transcript)
+            # 4. Inject chat_logs / transcript into the payload so it ALWAYS goes to webhook
+            complete_data["chat_logs"] = formatted_transcript
 
             payload = {
                 "assistantId": self.assistant_id,
                 "toolName": self.tool_name,
                 "collectedData": complete_data,
+                "roomName": room_name,
             }
 
             backend_url = f"{BACKEND_API_URL}/api/v1/assistants/agent-webhook"
+            api_user = os.getenv("API_USERNAME", "")
+            api_pass = os.getenv("API_PASSWORD", "")
+            auth = (
+                aiohttp.BasicAuth(api_user, api_pass) if api_user and api_pass else None
+            )
             async with aiohttp.ClientSession() as session:
-                async with session.post(backend_url, json=payload) as resp:
+                async with session.post(backend_url, json=payload, auth=auth) as resp:
                     if resp.status in [200, 201]:
                         logger.info(f"✅ [{self.tool_name}] Webhook sent successfully")
                         return True
@@ -394,8 +338,11 @@ async def load_all_tools(assistant_id: str) -> list:
     """Load ALL tool configurations for an assistant from backend"""
     try:
         url = f"{BACKEND_API_URL}/api/v1/assistants/tool-config/{assistant_id}"
+        api_user = os.getenv("API_USERNAME", "")
+        api_pass = os.getenv("API_PASSWORD", "")
+        auth = aiohttp.BasicAuth(api_user, api_pass) if api_user and api_pass else None
         async with aiohttp.ClientSession() as session:
-            async with session.get(url) as resp:
+            async with session.get(url, auth=auth) as resp:
                 if resp.status == 200:
                     res = await resp.json()
                     if res.get("success"):
@@ -407,22 +354,136 @@ async def load_all_tools(assistant_id: str) -> list:
         return []
 
 
+class FetchToolHandler:
+    """Handles fetch-type tools that call external APIs and return data to the agent."""
+
+    def __init__(self, tool_config: dict, assistant_id: str, metadata: dict | None = None):
+        self.tool_config = tool_config
+        self.tool_name = tool_config.get("toolName", "unknown_fetch_tool")
+        self.webhook_url = tool_config.get("webhookUrl")
+        self.http_headers = tool_config.get("httpHeaders") or {}
+        self.http_method = tool_config.get("httpMethod", "POST").upper()
+        self.assistant_id = assistant_id
+        self.metadata = metadata or {}
+
+    def get_tool_instructions(self) -> str:
+        """Generate LLM instructions for this fetch tool."""
+        if not self.tool_config:
+            return ""
+        params = self.tool_config.get("parameters", {})
+        description = self.tool_config.get("description", f"Fetch data using {self.tool_name}")
+
+        param_lines = []
+        for p_name, cfg in params.items():
+            status = "REQUIRED" if cfg.get("required") else "OPTIONAL"
+            param_lines.append(f" - {p_name} ({status}): {cfg.get('description', p_name)}")
+
+        prompt = f"\n\n🔧 FETCH TOOL: {self.tool_name}\n"
+        prompt += f"PURPOSE: {description}\n"
+        if param_lines:
+            prompt += "PARAMETERS:\n" + "\n".join(param_lines) + "\n"
+        prompt += f"👉 RULE: Call fetch_{self.tool_name}(key, value) when the user asks for information this tool can provide.\n"
+        return prompt
+
+    async def fetch_data(self, params: Dict[str, Any]) -> str:
+        """Call the external API and return the response as a string for the LLM."""
+        if not self.webhook_url:
+            return "Error: No API endpoint configured for this tool."
+
+        try:
+            headers = {**self.http_headers}
+            if "Content-Type" not in headers:
+                headers["Content-Type"] = "application/json"
+
+            api_user = os.getenv("API_USERNAME", "")
+            api_pass = os.getenv("API_PASSWORD", "")
+            auth = aiohttp.BasicAuth(api_user, api_pass) if api_user and api_pass else None
+
+            async with aiohttp.ClientSession() as session:
+                if self.http_method == "GET":
+                    async with session.get(
+                        self.webhook_url, params=params, headers=headers, auth=auth, timeout=aiohttp.ClientTimeout(total=10)
+                    ) as resp:
+                        return await self._parse_response(resp)
+                else:
+                    async with session.post(
+                        self.webhook_url, json=params, headers=headers, auth=auth, timeout=aiohttp.ClientTimeout(total=10)
+                    ) as resp:
+                        return await self._parse_response(resp)
+
+        except aiohttp.ClientError as e:
+            logger.error(f"❌ [{self.tool_name}] API call failed: {e}")
+            return f"Sorry, I couldn't fetch that information right now. Please try again later."
+        except Exception as e:
+            logger.error(f"❌ [{self.tool_name}] Unexpected error: {e}")
+            return "Sorry, an error occurred while looking up that information."
+
+    async def _parse_response(self, resp: aiohttp.ClientResponse) -> str:
+        """Parse the API response into a string the LLM can use."""
+        if resp.status not in (200, 201):
+            logger.warning(f"[{self.tool_name}] API returned status {resp.status}")
+            return f"The lookup returned an error (status {resp.status}). The information is not available right now."
+
+        content_type = resp.headers.get("Content-Type", "")
+        body = await resp.text()
+
+        if "application/json" in content_type:
+            try:
+                data = json.loads(body)
+                response_mapping = self.tool_config.get("responseMapping")
+                if response_mapping:
+                    return self._apply_mapping(data, response_mapping)
+                return json.dumps(data, indent=2, default=str)
+            except json.JSONDecodeError:
+                return body
+
+        return body
+
+    @staticmethod
+    def _apply_mapping(data: Any, mapping: str) -> str:
+        """Extract fields from API response using a simple dot-notation mapping.
+
+        mapping format: "field1,field2,nested.field" — extracts those fields
+        and returns them as "field1: value, field2: value, ..."
+        """
+        if not mapping:
+            return json.dumps(data, indent=2, default=str)
+
+        parts = []
+        for field_path in mapping.split(","):
+            field_path = field_path.strip()
+            value = data
+            for key in field_path.split("."):
+                if isinstance(value, dict):
+                    value = value.get(key, "N/A")
+                else:
+                    value = "N/A"
+                    break
+            parts.append(f"{field_path}: {value}")
+        return ", ".join(parts)
+
+
 class ToolFactory:
     """Factory for creating function_tool wrappers from tool handlers"""
 
     @staticmethod
-    def create_tools(tool_handlers: Dict[str, DynamicToolHandler]):
+    def create_tools(
+        tool_handlers: Dict[str, DynamicToolHandler],
+        fetch_handlers: Dict[str, FetchToolHandler] | None = None,
+    ):
         """Generate function_tool wrappers from tool configurations"""
         tools = []
         for name, handler in tool_handlers.items():
-            # Create a tool function for each handler
-            tool_fn = ToolFactory._make_tool_function(handler, f"collect_{name}")
+            tool_fn = ToolFactory._make_collect_tool(handler, f"collect_{name}")
+            tools.append(tool_fn)
+        for name, handler in (fetch_handlers or {}).items():
+            tool_fn = ToolFactory._make_fetch_tool(handler, f"fetch_{name}")
             tools.append(tool_fn)
         return tools
 
     @staticmethod
-    def _make_tool_function(handler: DynamicToolHandler, fn_name: str):
-        """Create a function_tool wrapper for a specific handler"""
+    def _make_collect_tool(handler: DynamicToolHandler, fn_name: str):
+        """Create a function_tool wrapper for a collect-type handler"""
 
         @function_tool(name=fn_name, description=f"Store data for {fn_name}")
         async def tool_fn(ctx: RunContext, key: str, value: str):
@@ -434,5 +495,18 @@ class ToolFactory:
                 if missing
                 else " All information collected!"
             )
+
+        return tool_fn
+
+    @staticmethod
+    def _make_fetch_tool(handler: FetchToolHandler, fn_name: str):
+        """Create a function_tool wrapper for a fetch-type handler"""
+        description = handler.tool_config.get("description", f"Fetch data via {fn_name}")
+
+        @function_tool(name=fn_name, description=description)
+        async def tool_fn(ctx: RunContext, key: str, value: str):
+            logger.info(f"🔧 Fetch Tool Call: {fn_name}({key}={value})")
+            result = await handler.fetch_data({key: value})
+            return result
 
         return tool_fn

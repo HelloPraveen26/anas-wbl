@@ -7,6 +7,7 @@ import {
   IsNumber,
   ValidateNested,
   IsIn,
+  IsBoolean,
 } from "class-validator";
 import { Type } from "class-transformer";
 
@@ -203,8 +204,36 @@ export class CallSummaryDto {
     example: true,
     required: false,
   })
+  @IsBoolean()
   @IsOptional()
   participant_connected?: boolean;
+
+  @ApiProperty({
+    description: "Whether the user has spoken during the call",
+    example: true,
+    required: false,
+  })
+  @IsBoolean()
+  @IsOptional()
+  user_has_spoken?: boolean;
+
+  @ApiProperty({
+    description: "The reason why the call disconnected",
+    example: "USER_HANGUP",
+    required: false,
+  })
+  @IsString()
+  @IsOptional()
+  disconnect_reason?: string;
+
+  @ApiProperty({
+    description: "Answering Machine Detection status",
+    example: "human",
+    required: false,
+  })
+  @IsString()
+  @IsOptional()
+  amd_status?: string;
 
   // Allow any other properties for future extensibility
   [key: string]: any;

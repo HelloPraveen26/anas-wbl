@@ -81,6 +81,14 @@ export class UserResponseDto {
   @Transform(({ obj }) => `${obj.firstName} ${obj.lastName}`)
   fullName: string;
 
+  @ApiPropertyOptional({ description: "Pacing delay in seconds" })
+  @Expose()
+  callDelaySeconds?: number;
+
+  @ApiPropertyOptional({ description: "Auto-hangup limit in seconds" })
+  @Expose()
+  callHangupSeconds?: number;
+
   constructor(user: User) {
     Object.assign(this, user);
   }

@@ -21,7 +21,16 @@ export class ChatLogsService {
     userId: string,
     query: ChatLogsQueryDto,
   ): Promise<{ data: ChatLog[]; total: number }> {
-    const { page = 1, limit = 10, roomName, assistantName, assistantPhone, customerPhone } = query;
+    const {
+      page = 1,
+      limit = 10,
+      roomName,
+      assistantName,
+      assistantPhone,
+      customerPhone,
+      fromDate,
+      toDate,
+    } = query;
     const skip = (page - 1) * limit;
 
     const queryBuilder = this.chatLogsRepository
@@ -51,6 +60,20 @@ export class ChatLogsService {
     if (customerPhone) {
       queryBuilder.andWhere("callLog.customerPhone ILIKE :customerPhone", {
         customerPhone: `%${customerPhone}%`,
+      });
+    }
+
+    if (fromDate) {
+      const start = new Date(fromDate);
+      queryBuilder.andWhere("chatLog.createdAt >= :fromDate", {
+        fromDate: start,
+      });
+    }
+
+    if (toDate) {
+      const end = new Date(toDate);
+      queryBuilder.andWhere("chatLog.createdAt <= :toDate", {
+        toDate: end,
       });
     }
 

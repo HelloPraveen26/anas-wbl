@@ -2,6 +2,7 @@ import { Module } from "@nestjs/common";
 import { ConfigModule, ConfigService } from "@nestjs/config";
 import { TypeOrmModule } from "@nestjs/typeorm";
 import { ThrottlerModule } from "@nestjs/throttler";
+import { ScheduleModule } from "@nestjs/schedule";
 import { WinstonModule } from "nest-winston";
 import { AuthModule } from "./auth/auth.module";
 import { UsersModule } from "./users/users.module";
@@ -23,6 +24,7 @@ import { DashboardModule } from "./dashboard/dashboard.module";
 import { PaymentModule } from "./payment/payment.module";
 import { FileStorageModule } from "./file-storage/file-storage.module";
 import { WebhooksModule } from "./webhooks/webhooks.module";
+import { CallCampaignModule } from "./call-campaign/call-campaign.module";
 import { winstonConfig } from "./config/winston.config";
 import { databaseConfig } from "./config/database.config";
 import { throttlerConfig } from "./config/throttler.config";
@@ -56,6 +58,9 @@ import { throttlerConfig } from "./config/throttler.config";
       inject: [ConfigService],
     }),
 
+    // Task Scheduling
+    ScheduleModule.forRoot(),
+
     // Feature Modules
     DatabaseModule,
     CommonModule,
@@ -77,6 +82,7 @@ import { throttlerConfig } from "./config/throttler.config";
     PaymentModule,
     FileStorageModule,
     WebhooksModule,
+    CallCampaignModule,
   ],
 })
 export class AppModule {}

@@ -62,4 +62,20 @@ export class ChatLogsQueryDto {
   @IsOptional()
   @IsString()
   customerPhone?: string;
+
+  @ApiPropertyOptional({
+    description: 'Filter by start date and time (ISO format)',
+    example: '2026-06-16T12:00:00.000Z'
+  })
+  @IsOptional()
+  @IsString()
+  fromDate?: string;
+
+  @ApiPropertyOptional({
+    description: 'Filter by end date and time (ISO format)',
+    example: '2026-06-17T12:00:00.000Z'
+  })
+  @IsOptional()
+  @IsString()
+  toDate?: string;
 }

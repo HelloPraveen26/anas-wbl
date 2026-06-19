@@ -8,6 +8,9 @@ import { TranscriberModule } from "../transcriber/transcriber.module";
 import { SynthesizerModule } from "../synthesizer/synthesizer.module";
 import { RealtimeModule } from "../realtime/realtime.module";
 import { FileStorageModule } from "../file-storage/file-storage.module";
+import { CallLogsModule } from "../call-logs/call-logs.module";
+import { UsersModule } from "../users/users.module";
+import { AuthModule } from "../auth/auth.module";
 
 @Module({
   imports: [
@@ -17,6 +20,9 @@ import { FileStorageModule } from "../file-storage/file-storage.module";
     SynthesizerModule,
     RealtimeModule,
     FileStorageModule,
+    CallLogsModule,
+    UsersModule,
+    AuthModule,
   ],
   providers: [AssistantService],
   controllers: [AssistantController],

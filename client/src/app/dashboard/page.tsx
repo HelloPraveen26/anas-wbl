@@ -167,11 +167,22 @@ export default function DashboardOverview() {
   // Helper function to calculate date range based on filter
   const getDateRange = (filter: string) => {
     const endDate = new Date();
-    endDate.setHours(23, 59, 59, 999);
-
     const startDate = new Date();
 
     switch (filter) {
+      case "Today":
+        startDate.setHours(0, 0, 0, 0);
+        endDate.setHours(23, 59, 59, 999);
+        return {
+          startDate: startDate.toISOString(),
+          endDate: endDate.toISOString(),
+        };
+      case "Last 24 hours":
+        startDate.setHours(startDate.getHours() - 24);
+        return {
+          startDate: startDate.toISOString(),
+          endDate: endDate.toISOString(),
+        };
       case "Last 7 days":
         startDate.setDate(startDate.getDate() - 7);
         break;
@@ -189,6 +200,7 @@ export default function DashboardOverview() {
     }
 
     startDate.setHours(0, 0, 0, 0);
+    endDate.setHours(23, 59, 59, 999);
 
     return {
       startDate: startDate.toISOString(),
@@ -365,6 +377,8 @@ export default function DashboardOverview() {
               value={timeFilter}
               onChange={(e) => setTimeFilter(e.target.value)}
             >
+              <option>Today</option>
+              <option>Last 24 hours</option>
               <option>Last 7 days</option>
               <option>Last 30 days</option>
               <option>Last 90 days</option>

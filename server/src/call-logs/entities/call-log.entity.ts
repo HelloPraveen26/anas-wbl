@@ -51,6 +51,8 @@ export class CallLog {
   @Column({ name: "call_status", nullable: true })
   callStatus: string; // completed | failed | missed | In Progress
 
+  @Column({ name: "disconnect_reason", nullable: true })
+  disconnectReason: string;
 
   @Column({ name: "start_time", type: "timestamp", nullable: true })
   startTime: Date;

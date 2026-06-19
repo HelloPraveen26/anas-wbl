@@ -2,11 +2,17 @@ import {
   Injectable,
   NotFoundException,
   BadRequestException,
+  HttpException,
+  HttpStatus,
+  Logger,
 } from "@nestjs/common";
 import { InjectRepository } from "@nestjs/typeorm";
 import { Repository } from "typeorm";
 import { ConfigService } from "@nestjs/config";
-import { AccessToken } from "livekit-server-sdk";
+import { AccessToken, RoomServiceClient } from "livekit-server-sdk";
+import { Cron } from "@nestjs/schedule";
+import axios from "axios";
+import * as path from "path";
 import { Assistant } from "./entities/assistant.entity";
 import {
   CreateAssistantDto,
@@ -19,9 +25,13 @@ import { TranscriberModel } from "../transcriber/entities/transcriber-model.enti
 import { SynthesizerModel } from "../synthesizer/entities/synthesizer-model.entity";
 import { RealtimeModel } from "../realtime/entities/realtime-model.entity";
 import { FileStorageService } from "../file-storage/file-storage.service";
+import { UsersService } from "../users/users.service";
+import { CallLogsService } from "../call-logs/call-logs.service";
 
 @Injectable()
 export class AssistantService {
+  private roomService: RoomServiceClient;
+
   constructor(
     @InjectRepository(Assistant)
     private assistantRepository: Repository<Assistant>,
@@ -35,7 +45,17 @@ export class AssistantService {
     private realtimeModelRepository: Repository<RealtimeModel>,
     private configService: ConfigService,
     private fileStorageService: FileStorageService,
-  ) {}
+    private usersService: UsersService,
+    private callLogsService: CallLogsService,
+  ) {
+    const livekitUrl = this.configService.get<string>("LIVEKIT_URL");
+    const livekitKey = this.configService.get<string>("LIVEKIT_API_KEY");
+    const livekitSecret = this.configService.get<string>("LIVEKIT_API_SECRET");
+    
+    if (livekitUrl && livekitKey && livekitSecret) {
+      this.roomService = new RoomServiceClient(livekitUrl, livekitKey, livekitSecret);
+    }
+  }
 
   async findAll(userId: string): Promise<AssistantResponseDto[]> {
     const assistants = await this.assistantRepository.find({
@@ -287,5 +307,209 @@ export class AssistantService {
 
     at.addGrant(grant);
     return await at.toJwt();
+  }
+
+  async getWebCallConnectionDetails(
+    assistantId: string,
+    userId: string,
+  ): Promise<{
+    serverUrl: string;
+    participantToken: string;
+    roomName: string;
+    callLogId?: string;
+  }> {
+    const logger = new Logger("AssistantService");
+    const dispatcherUrl =
+      this.configService.get<string>("CALL_DISPATCHER_URL") ||
+      "http://localhost:8003";
+
+    // Pre-requisite: Check if user has sufficient credits to call
+    const user = await this.usersService.findById(userId);
+    if (Number(user.credits) <= 0) {
+      throw new BadRequestException(
+        "Insufficient credits to start a web call. Please recharge your account.",
+      );
+    }
+
+    // Load assistant with all relations
+    const assistant = await this.assistantRepository.findOne({
+      where: { id: assistantId, user: { id: userId }, isActive: true },
+      relations: [
+        "llmModel",
+        "llmModel.llmProvider",
+        "transcriberModel",
+        "transcriberModel.transcriberProvider",
+        "synthesizerModel",
+        "synthesizerModel.synthesizerProvider",
+        "realtimeModel",
+        "realtimeModel.realtimeProvider",
+        "files",
+      ],
+    });
+
+    if (!assistant) {
+      throw new NotFoundException("Assistant not found");
+    }
+
+    // Build payload matching what the agent expects
+    const payload: Record<string, any> = {
+      user_id: userId,
+      assistant_id: assistantId,
+      instructions: assistant.systemPrompt || undefined,
+      first_message: assistant.firstMessage || undefined,
+    };
+
+    // Realtime provider
+    if (assistant.realtimeModel?.realtimeProvider) {
+      payload.realtime_provider_name =
+        assistant.realtimeModel.realtimeProvider.name;
+      payload.realtime_model_config = {
+        ...assistant.realtimeConfig,
+        model: assistant.realtimeModel.name,
+      };
+    }
+
+    // LLM provider
+    if (assistant.llmModel?.llmProvider) {
+      payload.llm_provider_name = assistant.llmModel.llmProvider.name;
+      payload.llm_config = { model_name: assistant.llmModel.name };
+    }
+
+    // STT provider
+    if (assistant.transcriberModel?.transcriberProvider) {
+      payload.stt_provider_name =
+        assistant.transcriberModel.transcriberProvider.name;
+    }
+    if (assistant.sttConfig) {
+      payload.stt_config = assistant.sttConfig;
+    }
+
+    // TTS provider
+    if (assistant.synthesizerModel?.synthesizerProvider) {
+      payload.tts_provider_name =
+        assistant.synthesizerModel.synthesizerProvider.name;
+    }
+    if (assistant.ttsConfig) {
+      payload.tts_config = assistant.ttsConfig;
+    }
+
+    // Knowledgebase files
+    if (assistant.files && assistant.files.length > 0) {
+      const fileUploadDir =
+        this.configService.get<string>("FILE_UPLOAD_DIR") || "./uploads";
+      const knowledgebaseFilePaths = assistant.files
+        .filter((file) => file.isActive)
+        .map((file) =>
+          path.resolve(process.cwd(), fileUploadDir, file.filePath),
+        );
+      if (knowledgebaseFilePaths.length > 0) {
+        payload.knowledgebase_file_path = knowledgebaseFilePaths;
+      }
+    }
+
+    logger.log(`Initiating web call for assistant ${assistantId}`);
+
+    const username = this.configService.get<string>("CALL_DISPATCHER_API_USERNAME") || "";
+    const password = this.configService.get<string>("CALL_DISPATCHER_API_PASSWORD") || "";
+    const authHeader = `Basic ${Buffer.from(`${username}:${password}`).toString("base64")}`;
+
+    try {
+      const { data } = await axios.post(`${dispatcherUrl}/web_call`, payload, {
+        headers: { Authorization: authHeader }
+      });
+
+      // Create the CallLog entry in the database immediately with the Room Name
+      const callLog = await this.callLogsService.create({
+        sessionId: data.room_name,
+        assistantId: assistantId,
+        userId: userId,
+        assistantPhone: "Web Agent",
+        customerPhone: "Web Client",
+        type: "webcall",
+        callStatus: "In Progress",
+        startTime: new Date(),
+      });
+
+      // Patch the agent with the call_log_id so it can include it in the call-summary webhook
+      // We do this by calling the dispatcher to update the room metadata — or simply
+      // trust the room_name fallback in the webhook controller (which uses findBySessionId).
+      // The call_log_id is also stored so the agent can use it if passed via metadata update.
+      logger.log(`✅ Web call created. CallLog ID: ${callLog.id}, Room: ${data.room_name}`);
+
+      return {
+        serverUrl: data.server_url,
+        participantToken: data.participant_token,
+        roomName: data.room_name,
+        callLogId: callLog.id,
+      };
+    } catch (error: any) {
+      logger.error(
+        "Failed to create web call",
+        error?.response?.data ? JSON.stringify(error.response.data) : (error instanceof Error ? error.message : error),
+      );
+      throw new HttpException(
+        "Failed to create web call",
+        HttpStatus.INTERNAL_SERVER_ERROR,
+      );
+    }
+  }
+
+  @Cron("*/15 * * * * *")
+  async monitorActiveWebcalls(): Promise<void> {
+    const logger = new Logger("ActiveWebcallMonitor");
+    
+    try {
+      const activeCalls = await this.callLogsService.findAllInProgress();
+      
+      for (const call of activeCalls) {
+        if (call.type !== "webcall" || !call.sessionId) continue;
+
+        try {
+          const user = await this.usersService.findById(call.userId);
+          const currentCredits = Number(user.credits);
+          
+          // Calculate call duration from startTime
+          const startTime = call.startTime || call.createdAt;
+          const elapsedMs = Date.now() - new Date(startTime).getTime();
+          const elapsedSeconds = Math.max(0, Math.floor(elapsedMs / 1000));
+          
+          if (currentCredits <= elapsedSeconds / 60) {
+            logger.warn(
+              `🚨 Force disconnecting session ${call.sessionId}. User ${call.userId} ran out of credits (${currentCredits} min remaining, elapsed ${elapsedSeconds}s).`,
+            );
+            
+            if (this.roomService) {
+              try {
+                await this.roomService.deleteRoom(call.sessionId);
+              } catch (roomErr) {
+                logger.log(`Room ${call.sessionId} was already closed or not found on LiveKit.`);
+              }
+            }
+            
+            // Deduct usage atomically
+            let costInRupees = 0;
+            try {
+              costInRupees = await this.usersService.deductUsage(call.userId, elapsedSeconds);
+            } catch (deductErr) {
+              logger.error(`Failed to deduct usage for user ${call.userId}: ${deductErr.message}`);
+              const rate = Number(user.costPerMinute) || 5.0;
+              costInRupees = (elapsedSeconds / 60) * rate;
+            }
+
+            // Terminate the Call Log in the database so we stop monitoring it
+            await this.callLogsService.update(call.id, {
+              callStatus: "completed",
+              duration: elapsedSeconds,
+              cost: costInRupees,
+              disconnectReason: "CREDITS_EXHAUSTED",
+            });
+          }
+        } catch (err) {
+          logger.error(`Error monitoring call session ${call.sessionId}:`, err);
+        }
+      }
+    } catch (err) {
+      logger.error("Error monitoring active webcalls:", err);
+    }
   }
 }

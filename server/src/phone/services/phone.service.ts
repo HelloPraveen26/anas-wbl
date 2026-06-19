@@ -361,6 +361,7 @@ After collecting all required information, the system will automatically process
       return {
         ...data,
         toolConfig,
+        callLogId,
       };
     } catch (error) {
       this.logger.error(

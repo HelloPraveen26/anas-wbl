@@ -121,6 +121,12 @@ export class User {
   })
   balance: number;
 
+  @Column({ name: "call_delay_seconds", type: "int", default: 5 })
+  callDelaySeconds: number;
+
+  @Column({ name: "call_hangup_seconds", type: "int", default: 120 })
+  callHangupSeconds: number;
+
   @OneToMany("Assistant", "user")
   assistants: any[];
 

@@ -65,4 +65,12 @@ export class CreateUserDto {
   @IsOptional()
   @IsNumber()
   amount?: number;
+
+  @IsOptional()
+  @IsNumber()
+  callDelaySeconds?: number;
+
+  @IsOptional()
+  @IsNumber()
+  callHangupSeconds?: number;
 }

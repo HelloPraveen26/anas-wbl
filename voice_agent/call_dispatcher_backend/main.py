@@ -18,6 +18,8 @@ from fastapi import BackgroundTasks, Depends, FastAPI, Header, HTTPException, st
 from fastapi.security import HTTPBasic, HTTPBasicCredentials
 from fastapi.middleware.cors import CORSMiddleware
 from livekit import api
+from livekit.api import AccessToken, RoomAgentDispatch, RoomConfiguration, VideoGrants
+import datetime as dt
 from pydantic import BaseModel, Field, validator
 
 # Load environment variables
@@ -254,8 +256,10 @@ logger.addHandler(console_handler)
 
 # Configuration
 agent_name = "hexite-outbound-caller"
+web_agent_name = "hexite-web-caller"
 outbound_trunk_id = os.getenv("SIP_OUTBOUND_TRUNK_ID", "")
 lk_url = os.getenv("LIVEKIT_URL", "")
+lk_public_url = os.getenv("LIVEKIT_PUBLIC_URL", lk_url)
 lk_api_secret = os.getenv("LIVEKIT_API_SECRET", "")
 lk_api_key = os.getenv("LIVEKIT_API_KEY", "")
 main_server_url_cfg = os.getenv("NESTJS_SERVER_URL", "http://127.0.0.1:8000")
@@ -687,6 +691,166 @@ async def make_call_endpoint(
         logger.error(f"Failed to initiate call to {phone_number}: {e}")
         raise HTTPException(
             status_code=500, detail=f"Failed to initiate the call: {str(e)}"
+        )
+
+
+# ── Web Call Models & Endpoint ────────────────────────────────────────
+
+
+class WebCallRequest(BaseModel):
+    user_id: Optional[str] = Field(None, description="User ID")
+    assistant_id: Optional[str] = Field(
+        None, description="Assistant ID for webhook routing and tool configuration"
+    )
+    instructions: Optional[str] = Field(
+        None, description="Custom instructions for the AI agent"
+    )
+    first_message: Optional[str] = Field(
+        None, description="Custom first message the agent should say"
+    )
+    realtime_provider_name: Optional[str] = Field(None)
+    llm_provider_name: Optional[str] = Field(None)
+    stt_provider_name: Optional[str] = Field(None)
+    tts_provider_name: Optional[str] = Field(None)
+    llm_config: Optional[Dict[str, Any]] = Field(None)
+    realtime_model_config: Optional[Dict[str, Any]] = Field(None)
+    stt_config: Optional[Dict[str, Any]] = Field(None)
+    tts_config: Optional[Dict[str, Any]] = Field(None)
+    webhook_url: Optional[str] = Field(None)
+    metadata: Optional[Dict[str, Any]] = Field(
+        None,
+        description="Additional metadata for tool pre-population",
+    )
+    knowledgebase_file_path: Optional[List[str]] = Field(None)
+
+
+class WebCallResponse(BaseModel):
+    success: bool = Field(description="Whether the web call was successfully set up")
+    server_url: str = Field(description="LiveKit server URL for WebRTC connection")
+    participant_token: str = Field(description="JWT token for the web participant")
+    room_name: str = Field(description="LiveKit room name for this web call")
+
+
+@app.post(
+    "/web_call",
+    response_model=WebCallResponse,
+    responses={
+        200: {"description": "Web call successfully set up", "model": WebCallResponse},
+        500: {
+            "description": "Internal Server Error",
+            "model": ErrorResponse,
+        },
+    },
+    summary="Initiate Web Call (browser-based)",
+)
+async def web_call_endpoint(request: WebCallRequest):
+    """Generate a LiveKit access token for a browser-based web call.
+
+    Unlike /make_call, this does NOT create a SIP participant.
+    The browser user connects directly via WebRTC using the returned token.
+    The token carries a RoomAgentDispatch that dispatches the web caller agent.
+    """
+    with open("request.log", "a") as f:
+        f.write(f"--- WEB_CALL_ENDPOINT CALL AT {datetime.now()} ---\n")
+        f.write(f"Request: {request.json()}\n")
+        f.write(f"lk_public_url: {lk_public_url}\n")
+        f.write(f"lk_url: {lk_url}\n\n")
+    try:
+        custom_metadata = request.metadata or {}
+
+        # Process knowledgebase files if provided
+        concatenated_content = ""
+        if request.knowledgebase_file_path:
+            logger.info(
+                f"Processing {len(request.knowledgebase_file_path)} knowledgebase file(s)"
+            )
+            for path in request.knowledgebase_file_path:
+                try:
+                    markdown_content = pymupdf4llm.to_markdown(path)
+                    if isinstance(markdown_content, str):
+                        concatenated_content += markdown_content + "\n\n"
+                    else:
+                        concatenated_content += str(markdown_content) + "\n\n"
+                    logger.info(f"Successfully processed: {path}")
+                except Exception as e:
+                    logger.error(f"Failed to process {path}: {str(e)}")
+
+        # Build metadata for the agent dispatch
+        base_metadata: Dict[str, Any] = {
+            "call_type": "web",
+            "timestamp": datetime.now(timezone.utc).isoformat(),
+            "instructions": request.instructions,
+            "first_message": request.first_message,
+            "realtime_provider_name": request.realtime_provider_name,
+            "llm_provider_name": request.llm_provider_name,
+            "stt_provider_name": request.stt_provider_name,
+            "tts_provider_name": request.tts_provider_name,
+            "realtime_model_config": request.realtime_model_config,
+            "llm_config": request.llm_config,
+            "stt_config": request.stt_config,
+            "tts_config": request.tts_config,
+            "assistant_id": request.assistant_id,
+            "webhook_url": request.webhook_url,
+            "user_id": request.user_id,
+        }
+
+        metadata = {**base_metadata, **custom_metadata}
+
+        if concatenated_content:
+            metadata["knowledgebase_content"] = concatenated_content
+
+        # Generate unique room name with web-hex prefix
+        room_name = f"web-hex-{uuid4().hex[:8]}"
+
+        logger.info("=============================================")
+        logger.info(f"Initiating web call:")
+        logger.info(f"Room: {room_name}")
+        logger.info(f"Agent: {web_agent_name}")
+        logger.info(f"Assistant ID: {request.assistant_id}")
+        logger.info("=============================================")
+
+        # Generate access token with agent dispatch embedded
+        participant_identity = f"web-user-{uuid4().hex[:6]}"
+        token = (
+            AccessToken(lk_api_key, lk_api_secret)
+            .with_identity(participant_identity)
+            .with_name("Web User")
+            .with_grants(
+                VideoGrants(
+                    room_join=True,
+                    room=room_name,
+                    can_publish=True,
+                    can_publish_data=True,
+                    can_subscribe=True,
+                )
+            )
+            .with_ttl(dt.timedelta(minutes=15))
+            .with_room_config(
+                RoomConfiguration(
+                    agents=[
+                        RoomAgentDispatch(
+                            agent_name=web_agent_name,
+                            metadata=json.dumps(metadata),
+                        )
+                    ],
+                ),
+            )
+            .to_jwt()
+        )
+
+        logger.info(f"Successfully created web call token for room {room_name}")
+
+        return {
+            "success": True,
+            "server_url": lk_public_url,
+            "participant_token": token,
+            "room_name": room_name,
+        }
+
+    except Exception as e:
+        logger.error(f"Failed to create web call: {e}")
+        raise HTTPException(
+            status_code=500, detail=f"Failed to create web call: {str(e)}"
         )
 
 

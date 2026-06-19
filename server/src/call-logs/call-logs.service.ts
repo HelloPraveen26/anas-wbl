@@ -124,6 +124,12 @@ export class CallLogsService {
     return { data, total };
   }
 
+  async findAllInProgress(): Promise<CallLog[]> {
+    return this.callLogRepo.find({
+      where: { callStatus: "In Progress" },
+    });
+  }
+
   async create(log: Partial<CallLog>): Promise<CallLog> {
     const newLog = this.callLogRepo.create(log);
     return this.callLogRepo.save(newLog);

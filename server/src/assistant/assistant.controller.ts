@@ -140,6 +140,47 @@ export class AssistantController {
     return response;
   }
 
+  @Get(":id/web-call")
+  @UseGuards(JwtAuthGuard)
+  @ApiBearerAuth("JWT-auth")
+  @ApiOperation({
+    summary: "Start a web call with an assistant",
+    description:
+      "Generate a LiveKit access token for a browser-based web call with the specified assistant. Returns connection details for the frontend to connect via WebRTC.",
+  })
+  @ApiParam({
+    name: "id",
+    description: "UUID of the assistant to call",
+    example: "123e4567-e89b-12d3-a456-426614174000",
+  })
+  @ApiResponse({
+    status: HttpStatus.CREATED,
+    description: "Web call connection details generated successfully",
+    example: {
+      serverUrl: "wss://livekit.zenxai.io/",
+      participantToken: "eyJhbGciOiJIUzI1...",
+      roomName: "web-hex-a1b2c3d4",
+    },
+  })
+  @ApiResponse({
+    status: HttpStatus.NOT_FOUND,
+    description: "Assistant not found",
+  })
+  @ApiResponse({
+    status: HttpStatus.UNAUTHORIZED,
+    description: "Unauthorized - invalid token",
+  })
+  async startWebCall(@Param("id", ParseUUIDPipe) id: string, @Request() req) {
+    const response = await this.assistantService.getWebCallConnectionDetails(
+      id,
+      req.user.id,
+    );
+
+    req.res.set("Cache-Control", "no-store");
+
+    return response;
+  }
+
   @Get(":id")
   @UseGuards(JwtAuthGuard)
   @ApiBearerAuth("JWT-auth")

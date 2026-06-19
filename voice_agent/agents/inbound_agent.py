@@ -417,12 +417,12 @@ async def entrypoint(ctx: JobContext):
         call_timing["end_time"] = datetime.now(timezone.utc)
         call_duration_seconds = None
         if call_timing["start_time"]:
-            call_duration_seconds = round(
-                (call_timing["end_time"] - call_timing["start_time"]).total_seconds(), 2
-            )
+            raw_duration = (call_timing["end_time"] - call_timing["start_time"]).total_seconds()
+            # Sanity cap: a call cannot exceed MAX_CALL_DURATION seconds
+            call_duration_seconds = round(min(raw_duration, MAX_CALL_DURATION), 2)
             logger.info(
                 f"📊 Call duration: {call_duration_seconds}s "
-                f"(start={call_timing['start_time'].isoformat()}, "
+                f"(raw={raw_duration:.2f}s, start={call_timing['start_time'].isoformat()}, "
                 f"end={call_timing['end_time'].isoformat()})"
             )
         else:

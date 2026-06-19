@@ -60,15 +60,17 @@ export class PaginatedChatLogsResponseDto {
   ) {
     this.data = data;
 
-    const totalPages = Math.ceil(totalItems / itemsPerPage);
+    const curPage = Number(currentPage) || 1;
+    const limit = Number(itemsPerPage) || 10;
+    const totalPages = Math.ceil(totalItems / limit);
 
     this.pagination = {
-      currentPage,
-      itemsPerPage,
+      currentPage: curPage,
+      itemsPerPage: limit,
       totalItems,
       totalPages,
-      hasNextPage: currentPage < totalPages,
-      hasPreviousPage: currentPage > 1
+      hasNextPage: curPage < totalPages,
+      hasPreviousPage: curPage > 1
     };
   }
 }

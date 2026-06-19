@@ -211,6 +211,16 @@ class ApiClient {
     });
   }
 
+  async updateProfile(token: string, data: any): Promise<ApiResponse<{ user: User }>> {
+    return this.request<{ user: User }>("/users/profile", {
+      method: "PATCH",
+      headers: {
+        Authorization: `Bearer ${token}`,
+      },
+      body: JSON.stringify(data),
+    });
+  }
+
   async createPayment(token: string, amount: number): Promise<ApiResponse> {
     return this.request("/payment/create-payment", {
       method: "POST",

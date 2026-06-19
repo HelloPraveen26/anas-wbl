@@ -136,6 +136,7 @@ export default function DashboardLayout({ children }: DashboardLayoutProps) {
       path: "/phone-numbers",
     },
     { id: "tools", label: "Tools", icon: Settings, path: "/tools" },
+    { id: "campaigns", label: "Campaigns", icon: Zap, path: "/campaigns" },
     // { id: "voices", label: "Voices", icon: AudioWaveform, path: "/voices" },
   ];
 

@@ -20,5 +20,6 @@ import { CallLogsModule } from "../call-logs/call-logs.module";
   ],
   controllers: [PhoneController],
   providers: [PhoneService],
+  exports: [PhoneService],
 })
 export class PhoneModule {}

@@ -58,6 +58,8 @@ export default function ChatLogsPage() {
   const [assistantFilter, setAssistantFilter] = useState("");
   const [assistantPhoneFilter, setAssistantPhoneFilter] = useState("");
   const [customerPhoneFilter, setCustomerPhoneFilter] = useState("");
+  const [fromDateFilter, setFromDateFilter] = useState("");
+  const [toDateFilter, setToDateFilter] = useState("");
   const [isFiltersExpanded, setIsFiltersExpanded] = useState(true);
   const abortControllerRef = useRef<AbortController | null>(null);
   const isMountedRef = useRef(false);
@@ -78,7 +80,7 @@ export default function ChatLogsPage() {
   const fetchChatLogs = useCallback(
     async (page: number = 1) => {
       // Build request key for deduplication
-      const requestKey = `chat-logs-${page}-${roomNameFilter}-${assistantFilter}-${assistantPhoneFilter}-${customerPhoneFilter}`;
+      const requestKey = `chat-logs-${page}-${roomNameFilter}-${assistantFilter}-${assistantPhoneFilter}-${customerPhoneFilter}-${fromDateFilter}-${toDateFilter}`;
       const now = Date.now();
 
       // Check global cache first
@@ -143,6 +145,12 @@ export default function ChatLogsPage() {
           if (customerPhoneFilter.trim()) {
             params.append("customerPhone", customerPhoneFilter.trim());
           }
+          if (fromDateFilter.trim()) {
+            params.append("fromDate", fromDateFilter.trim());
+          }
+          if (toDateFilter.trim()) {
+            params.append("toDate", toDateFilter.trim());
+          }
 
           const url = `${getApiBaseUrl()}/chat-logs?${params.toString()}`;
           console.log("[ChatLogs] Fetching:", url);
@@ -198,13 +206,22 @@ export default function ChatLogsPage() {
       assistantFilter,
       assistantPhoneFilter,
       customerPhoneFilter,
+      fromDateFilter,
+      toDateFilter,
     ],
   );
 
   // Reset page to 1 when filters change
   useEffect(() => {
     setCurrentPage(1);
-  }, [roomNameFilter, assistantFilter, assistantPhoneFilter, customerPhoneFilter]);
+  }, [
+    roomNameFilter,
+    assistantFilter,
+    assistantPhoneFilter,
+    customerPhoneFilter,
+    fromDateFilter,
+    toDateFilter,
+  ]);
 
   // Consolidated effect for fetching data
   useEffect(() => {
@@ -267,6 +284,8 @@ export default function ChatLogsPage() {
     setAssistantFilter("");
     setAssistantPhoneFilter("");
     setCustomerPhoneFilter("");
+    setFromDateFilter("");
+    setToDateFilter("");
   };
 
   const totalPages = pagination?.totalPages || 1;
@@ -336,7 +355,7 @@ export default function ChatLogsPage() {
 
         {isFiltersExpanded && (
           <div className="p-6 bg-white space-y-4 animate-in slide-in-from-top-2 duration-200">
-            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
+            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
               <div>
                 <label className="block text-[11px] font-black text-gray-400 uppercase tracking-wider mb-2">
                   Room Name
@@ -385,6 +404,30 @@ export default function ChatLogsPage() {
                   placeholder="Search phone..."
                   value={customerPhoneFilter}
                   onChange={(e) => setCustomerPhoneFilter(e.target.value)}
+                  className="w-full px-4 py-2 bg-white border border-gray-200 rounded-lg text-sm text-gray-800 focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-none transition-all placeholder-gray-400 font-medium"
+                />
+              </div>
+
+              <div>
+                <label className="block text-[11px] font-black text-gray-400 uppercase tracking-wider mb-2">
+                  From Date & Time
+                </label>
+                <input
+                  type="datetime-local"
+                  value={fromDateFilter}
+                  onChange={(e) => setFromDateFilter(e.target.value)}
+                  className="w-full px-4 py-2 bg-white border border-gray-200 rounded-lg text-sm text-gray-800 focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-none transition-all placeholder-gray-400 font-medium"
+                />
+              </div>
+
+              <div>
+                <label className="block text-[11px] font-black text-gray-400 uppercase tracking-wider mb-2">
+                  To Date & Time
+                </label>
+                <input
+                  type="datetime-local"
+                  value={toDateFilter}
+                  onChange={(e) => setToDateFilter(e.target.value)}
                   className="w-full px-4 py-2 bg-white border border-gray-200 rounded-lg text-sm text-gray-800 focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-none transition-all placeholder-gray-400 font-medium"
                 />
               </div>

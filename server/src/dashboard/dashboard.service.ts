@@ -70,29 +70,55 @@ export class DashboardService {
       .orderBy('callLog.createdAt', 'ASC')
       .getMany();
 
-    // Populate dailyMap with all dates in the range to ensure zero counts are included
-    const dailyMap = new Map<string, { inbound: number; outbound: number }>();
-    const temp = new Date(filterStart);
-    while (temp <= filterEnd) {
-      const dateStr = temp.toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
-      dailyMap.set(dateStr, { inbound: 0, outbound: 0 });
-      temp.setDate(temp.getDate() + 1);
-    }
+    // Populate volumeMap with all dates/hours in the range to ensure zero counts are included
+    const volumeMap = new Map<string, { inbound: number; outbound: number }>();
+    const diffMs = filterEnd.getTime() - filterStart.getTime();
+    const isHourly = diffMs <= 36 * 60 * 60 * 1000; // 36 hours or less
 
-    for (const log of logs) {
-      const logDate = new Date(log.createdAt);
-      const dateStr = logDate.toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
-      
-      const counts = dailyMap.get(dateStr) || { inbound: 0, outbound: 0 };
-      if (log.type === 'inbound') {
-        counts.inbound++;
-      } else if (log.type === 'outbound') {
-        counts.outbound++;
+    if (isHourly) {
+      const temp = new Date(filterStart);
+      temp.setMinutes(0, 0, 0);
+      while (temp <= filterEnd) {
+        const label = temp.toLocaleTimeString('en-US', { hour: 'numeric', hour12: true });
+        volumeMap.set(label, { inbound: 0, outbound: 0 });
+        temp.setHours(temp.getHours() + 1);
       }
-      dailyMap.set(dateStr, counts);
+
+      for (const log of logs) {
+        const logDate = new Date(log.createdAt);
+        const label = logDate.toLocaleTimeString('en-US', { hour: 'numeric', hour12: true });
+        
+        const counts = volumeMap.get(label) || { inbound: 0, outbound: 0 };
+        if (log.type === 'inbound') {
+          counts.inbound++;
+        } else if (log.type === 'outbound') {
+          counts.outbound++;
+        }
+        volumeMap.set(label, counts);
+      }
+    } else {
+      const temp = new Date(filterStart);
+      while (temp <= filterEnd) {
+        const label = temp.toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
+        volumeMap.set(label, { inbound: 0, outbound: 0 });
+        temp.setDate(temp.getDate() + 1);
+      }
+
+      for (const log of logs) {
+        const logDate = new Date(log.createdAt);
+        const label = logDate.toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
+        
+        const counts = volumeMap.get(label) || { inbound: 0, outbound: 0 };
+        if (log.type === 'inbound') {
+          counts.inbound++;
+        } else if (log.type === 'outbound') {
+          counts.outbound++;
+        }
+        volumeMap.set(label, counts);
+      }
     }
 
-    const callsVolume = Array.from(dailyMap.entries()).map(([date, counts]) => ({
+    const callsVolume = Array.from(volumeMap.entries()).map(([date, counts]) => ({
       date,
       inbound: counts.inbound,
       outbound: counts.outbound,

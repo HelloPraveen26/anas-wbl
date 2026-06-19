@@ -7,11 +7,15 @@ import {
   HttpStatus,
 } from "@nestjs/common";
 import { ApiTags, ApiOperation, ApiResponse, ApiBody } from "@nestjs/swagger";
+import { InjectRepository } from "@nestjs/typeorm";
+import { Repository } from "typeorm";
 import { CallSummaryDto } from "./dto/call-summary.dto";
 import { CallLogsService } from "../call-logs/call-logs.service";
 import { ChatLogsService } from "../chat-logs/chat-logs.service";
 import { UsersService } from "../users/users.service";
 import { ConfigService } from "@nestjs/config";
+import { CallCampaign, CallCampaignStatus } from "../call-campaign/entities/call-campaign.entity";
+import { MakeCallCampaignService } from "../call-campaign/services/make-call-campaign.service";
 import OpenAI from "openai";
 
 @ApiTags("webhooks")
@@ -25,6 +29,9 @@ export class WebhooksController {
     private readonly chatLogsService: ChatLogsService,
     private readonly usersService: UsersService,
     private readonly configService: ConfigService,
+    @InjectRepository(CallCampaign)
+    private readonly campaignRepository: Repository<CallCampaign>,
+    private readonly makeCallCampaignService: MakeCallCampaignService,
   ) {
     const apiKey = this.configService.get<string>("OPENAI_API_KEY");
     if (apiKey) {
@@ -272,16 +279,32 @@ export class WebhooksController {
 
         // 🧠 Smarter status determination
         const isConnected = callSummary.participant_connected !== false;
+        const amdStatus = callSummary.amd_status || callSummary.amdStatus;
+        const disconnectReason = callSummary.disconnect_reason || callSummary.disconnectReason;
 
         let finalStatus: string = "completed";
 
-        if (!isConnected) {
-          finalStatus = "unanswered";
+        if (amdStatus === "machine" || amdStatus === "voicemail" || amdStatus === "IVR") {
+          finalStatus = "Voicemail";
+        } else if (disconnectReason === "USER_UNAVAILABLE" || !isConnected) {
+          finalStatus = "Unanswered";
+        } else {
+          // If conversation history shows both user and assistant spoke, status is Success. If only assistant spoke, it is Answered.
+          const assistantSpoke = processedHistory.some(h => h.role === "assistant");
+          const userSpoke = processedHistory.some(h => h.role === "user");
+
+          if (assistantSpoke && userSpoke) {
+            finalStatus = "Success";
+          } else if (assistantSpoke) {
+            finalStatus = "Answered";
+          } else {
+            finalStatus = "failed";
+          }
         }
 
         // 💰 Deduct usage based on user specific perminute charge
         let costInRupees = 0;
-        if (finalStatus === "completed") {
+        if (durationInSeconds > 0) {
           try {
             costInRupees = await this.usersService.deductUsage(
               callLog.userId,
@@ -309,8 +332,63 @@ export class WebhooksController {
         });
 
         this.logger.log(
-          `${finalStatus === "completed" ? "✅" : "⚠️"} Updated call log ${callLog.id} with duration: ${durationInSeconds}s, cost: ₹${costInRupees.toFixed(4)}, status: ${finalStatus}`,
+          `✅ Updated call log ${callLog.id} with duration: ${durationInSeconds}s, cost: ₹${costInRupees.toFixed(4)}, status: ${finalStatus}`,
         );
+
+        // 📊 Campaign Update & Retries
+        try {
+          const campaign = await this.campaignRepository.findOne({
+            where: [
+              { callLogId: callLog.id },
+              { roomName: callSummary.room_name },
+            ],
+            relations: ["user"],
+          });
+
+          if (campaign) {
+            this.logger.log(`🎯 Found associated campaign target for call summary: ${campaign.id}`);
+            // Clear safety hangup timer
+            this.makeCallCampaignService.clearHangupTimer(callSummary.room_name);
+
+            if (finalStatus === "Success" || finalStatus === "Answered") {
+              campaign.status = CallCampaignStatus.COMPLETED;
+              campaign.queued = false;
+              await this.campaignRepository.save(campaign);
+              this.logger.log(`[Campaign] Session ${campaign.sessionId} Target ${campaign.id} completed successfully.`);
+            } else {
+              // Failed / Unanswered / Voicemail
+              if (campaign.retryCount < campaign.maxRetries) {
+                campaign.retryCount += 1;
+                campaign.queued = false;
+                campaign.status = CallCampaignStatus.PENDING;
+                campaign.executed = false;
+                campaign.roomName = null;
+                campaign.callLogId = null;
+                await this.campaignRepository.save(campaign);
+
+                this.logger.log(
+                  `[Campaign] Retry #${campaign.retryCount}/${campaign.maxRetries} for campaign target ${campaign.id}. Re-enqueuing in 10 minutes.`,
+                );
+
+                // 10 minutes delay backoff (10 * 60 * 1000 = 600000ms)
+                await this.makeCallCampaignService.enqueueForUser(
+                  campaign.user,
+                  campaign.id,
+                  10 * 60 * 1000,
+                );
+              } else {
+                campaign.status = CallCampaignStatus.FAILED;
+                campaign.queued = false;
+                await this.campaignRepository.save(campaign);
+                this.logger.log(
+                  `[Campaign] Retries exhausted for campaign target ${campaign.id}. Setting status to FAILED.`,
+                );
+              }
+            }
+          }
+        } catch (campaignErr) {
+          this.logger.error(`❌ Error updating campaign state: ${campaignErr.message}`, campaignErr.stack);
+        }
 
         if (processedHistory.length > 0) {
           try {
