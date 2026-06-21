@@ -51,7 +51,7 @@ export class AssistantService {
     const livekitUrl = this.configService.get<string>("LIVEKIT_URL");
     const livekitKey = this.configService.get<string>("LIVEKIT_API_KEY");
     const livekitSecret = this.configService.get<string>("LIVEKIT_API_SECRET");
-    
+
     if (livekitUrl && livekitKey && livekitSecret) {
       this.roomService = new RoomServiceClient(livekitUrl, livekitKey, livekitSecret);
     }
@@ -454,52 +454,99 @@ export class AssistantService {
     }
   }
 
+  // Maximum duration (seconds) we will ever charge for a single monitored call slot.
+  // Matches the hard watchdog in web_caller_agent.py (MAX_CALL_DURATION env var, default 300s).
+  private readonly MAX_MONITORED_CALL_SECONDS = 300;
+
+  // If a webcall has been "In Progress" for longer than this without a call-summary
+  // webhook completing it, we consider it a zombie and expire it WITHOUT charging credits.
+  private readonly ZOMBIE_CALL_THRESHOLD_SECONDS = 900; // 15 minutes
+
   @Cron("*/15 * * * * *")
   async monitorActiveWebcalls(): Promise<void> {
     const logger = new Logger("ActiveWebcallMonitor");
-    
+
     try {
       const activeCalls = await this.callLogsService.findAllInProgress();
-      
+
       for (const call of activeCalls) {
+        // Only monitor webcalls with a valid session
         if (call.type !== "webcall" || !call.sessionId) continue;
 
         try {
-          const user = await this.usersService.findById(call.userId);
-          const currentCredits = Number(user.credits);
-          
-          // Calculate call duration from startTime
           const startTime = call.startTime || call.createdAt;
           const elapsedMs = Date.now() - new Date(startTime).getTime();
           const elapsedSeconds = Math.max(0, Math.floor(elapsedMs / 1000));
-          
-          if (currentCredits <= elapsedSeconds / 60) {
+
+          // ── Guard 1: Zombie call expiry ──────────────────────────────────────
+          // If the call has been "In Progress" far longer than the agent's own hard
+          // watchdog allows (MAX_CALL_DURATION + generous buffer), it is a zombie —
+          // the agent never sent its call-summary. Mark it failed without charging.
+          if (elapsedSeconds > this.ZOMBIE_CALL_THRESHOLD_SECONDS) {
             logger.warn(
-              `🚨 Force disconnecting session ${call.sessionId}. User ${call.userId} ran out of credits (${currentCredits} min remaining, elapsed ${elapsedSeconds}s).`,
+              `🧟 Zombie webcall detected: session ${call.sessionId} has been In Progress ` +
+              `for ${elapsedSeconds}s (>${this.ZOMBIE_CALL_THRESHOLD_SECONDS}s threshold). ` +
+              `Expiring WITHOUT credit deduction.`,
             );
-            
+
+            // Try to close the room on LiveKit as a best-effort cleanup
             if (this.roomService) {
               try {
                 await this.roomService.deleteRoom(call.sessionId);
-              } catch (roomErr) {
+              } catch {
+                logger.log(`Zombie room ${call.sessionId} already closed on LiveKit.`);
+              }
+            }
+
+            await this.callLogsService.update(call.id, {
+              callStatus: "failed",
+              duration: 0,
+              cost: 0,
+              disconnectReason: "ZOMBIE_EXPIRED",
+            });
+            continue;
+          }
+
+          // ── Guard 2: Real-time credit check ──────────────────────────────────
+          // Cap the billable duration at MAX_MONITORED_CALL_SECONDS so the monitor
+          // never charges for more time than the agent's own hard watchdog allows.
+          const billableSeconds = Math.min(elapsedSeconds, this.MAX_MONITORED_CALL_SECONDS);
+
+          const user = await this.usersService.findById(call.userId);
+          const currentCredits = Number(user.credits);
+
+          if (currentCredits <= billableSeconds / 60) {
+            logger.warn(
+              `🚨 Force disconnecting session ${call.sessionId}. ` +
+              `User ${call.userId} ran out of credits ` +
+              `(${currentCredits.toFixed(2)} min remaining, elapsed ${elapsedSeconds}s, ` +
+              `billing capped at ${billableSeconds}s).`,
+            );
+
+            // Try to close the room on LiveKit
+            if (this.roomService) {
+              try {
+                await this.roomService.deleteRoom(call.sessionId);
+              } catch {
                 logger.log(`Room ${call.sessionId} was already closed or not found on LiveKit.`);
               }
             }
-            
-            // Deduct usage atomically
+
+            // Deduct capped usage atomically
             let costInRupees = 0;
             try {
-              costInRupees = await this.usersService.deductUsage(call.userId, elapsedSeconds);
+              costInRupees = await this.usersService.deductUsage(call.userId, billableSeconds);
             } catch (deductErr) {
               logger.error(`Failed to deduct usage for user ${call.userId}: ${deductErr.message}`);
               const rate = Number(user.costPerMinute) || 5.0;
-              costInRupees = (elapsedSeconds / 60) * rate;
+              costInRupees = (billableSeconds / 60) * rate;
             }
 
-            // Terminate the Call Log in the database so we stop monitoring it
+            // Mark the call log as completed so the monitor won't pick it up again.
+            // Using a distinct status so it can be identified later.
             await this.callLogsService.update(call.id, {
               callStatus: "completed",
-              duration: elapsedSeconds,
+              duration: billableSeconds,
               cost: costInRupees,
               disconnectReason: "CREDITS_EXHAUSTED",
             });

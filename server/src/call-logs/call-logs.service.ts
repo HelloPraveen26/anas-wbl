@@ -9,7 +9,7 @@ export class CallLogsService {
   constructor(
     @InjectRepository(CallLog)
     private callLogRepo: Repository<CallLog>,
-  ) {}
+  ) { }
 
   async findAll(): Promise<CallLog[]> {
     return this.callLogRepo.find({
@@ -125,9 +125,17 @@ export class CallLogsService {
   }
 
   async findAllInProgress(): Promise<CallLog[]> {
-    return this.callLogRepo.find({
-      where: { callStatus: "In Progress" },
-    });
+    // Only return webcalls created in the last 20 minutes.
+    // The cron monitor only processes webcall type, and any call older than
+    // 20 minutes without a call-summary webhook is a zombie — handled by the
+    // ZOMBIE_CALL_THRESHOLD guard in AssistantService.monitorActiveWebcalls.
+    const cutoff = new Date(Date.now() - 20 * 60 * 1000);
+    return this.callLogRepo
+      .createQueryBuilder("callLog")
+      .where("callLog.callStatus = :status", { status: "In Progress" })
+      .andWhere("callLog.type = :type", { type: "webcall" })
+      .andWhere("callLog.createdAt >= :cutoff", { cutoff })
+      .getMany();
   }
 
   async create(log: Partial<CallLog>): Promise<CallLog> {

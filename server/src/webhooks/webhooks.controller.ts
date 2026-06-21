@@ -41,7 +41,7 @@ export class WebhooksController {
 
   private async translateHistoryToEnglish(historyItems: any[]): Promise<any[]> {
     if (!this.openai || historyItems.length === 0) return historyItems;
-    
+
     try {
       const messagesToTranslate = historyItems
         .map((item, index) => {
@@ -53,28 +53,28 @@ export class WebhooksController {
         .filter(Boolean);
 
       if (messagesToTranslate.length === 0) return historyItems;
-      
+
       this.logger.log(`Translating ${messagesToTranslate.length} messages to English...`);
-      
+
       const prompt = `Translate the following conversation logs into English. Maintain the exact same format ([index] role: content). If it is already in English, return it exactly as is.\n\n${messagesToTranslate.join("\n")}`;
-      
+
       const completion = await this.openai.chat.completions.create({
         model: "gpt-4o-mini",
         messages: [{ role: "user", content: prompt }],
         temperature: 0.3,
       });
-      
+
       const translatedText = completion.choices[0]?.message?.content || "";
       const translatedLines = translatedText.split("\n");
       const translatedMap = new Map<number, string>();
-      
+
       for (const line of translatedLines) {
         const match = line.match(/^\[(\d+)\]\s+(?:user|assistant|tool):\s+(.*)$/i);
         if (match) {
           translatedMap.set(parseInt(match[1], 10), match[2].trim());
         }
       }
-      
+
       return historyItems.map((item, index) => {
         if (item.type === "message" && translatedMap.has(index)) {
           return { ...item, content: translatedMap.get(index) };
@@ -222,7 +222,7 @@ export class WebhooksController {
       if (callSummary.call_log_id) {
         callLog = await this.callLogsService.findOne(callSummary.call_log_id);
       }
-      
+
       if (!callLog) {
         callLog = await this.callLogsService.findBySessionId(
           callSummary.room_name,
@@ -230,6 +230,18 @@ export class WebhooksController {
       }
 
       if (callLog) {
+        // ─── Idempotency Guard ───────────────────────────────────────────────
+        // If the cron monitor already finalized this call (e.g. ZOMBIE_EXPIRED or
+        // CREDITS_EXHAUSTED), do NOT deduct credits again. Only log the transcript
+        // and update the status if the new status is more informative.
+        const alreadyFinalized = callLog.callStatus !== "In Progress";
+        if (alreadyFinalized) {
+          this.logger.warn(
+            `⚠️  Call log ${callLog.id} is already finalized (status: "${callLog.callStatus}"). ` +
+            `Skipping credit deduction to avoid double-charge. Transcript will still be saved.`,
+          );
+        }
+
         const historyItems = callSummary.history?.items || [];
         const processedHistory = historyItems
           .filter(
@@ -273,9 +285,19 @@ export class WebhooksController {
         this.logger.log(
           `📊 Raw call_duration_seconds from agent: ${callSummary.call_duration_seconds}`,
         );
-        let durationInSeconds = Math.round(
+
+        // Hard-cap: a single call can never exceed 300 s (5 min) of billable time.
+        // This prevents any stale/incorrect duration from the agent wiping out credits.
+        const MAX_BILLABLE_SECONDS = 300;
+        const rawDurationSeconds = Math.round(
           Number(callSummary.call_duration_seconds) || 0,
         );
+        let durationInSeconds = Math.min(rawDurationSeconds, MAX_BILLABLE_SECONDS);
+        if (rawDurationSeconds > MAX_BILLABLE_SECONDS) {
+          this.logger.warn(
+            `⚠️  Agent reported ${rawDurationSeconds}s duration — capping at ${MAX_BILLABLE_SECONDS}s to prevent over-billing.`,
+          );
+        }
 
         // 🧠 Smarter status determination
         const isConnected = callSummary.participant_connected !== false;
@@ -302,9 +324,9 @@ export class WebhooksController {
           }
         }
 
-        // 💰 Deduct usage based on user specific perminute charge
-        let costInRupees = 0;
-        if (durationInSeconds > 0) {
+        // 💰 Deduct usage — only if the call was not already finalized by the monitor
+        let costInRupees = callLog.cost ? Number(callLog.cost) : 0;
+        if (!alreadyFinalized && durationInSeconds > 0) {
           try {
             costInRupees = await this.usersService.deductUsage(
               callLog.userId,
@@ -323,10 +345,17 @@ export class WebhooksController {
           }
         }
 
+        // When already finalized, only overwrite status/duration if the new status is more
+        // descriptive (e.g. Success/Answered beats the generic 'completed' from the monitor).
+        const statusPriority = { Success: 5, Answered: 4, Voicemail: 3, Unanswered: 2, failed: 1, completed: 0 };
+        const incomingPriority = statusPriority[finalStatus] ?? 0;
+        const existingPriority = statusPriority[callLog.callStatus] ?? 0;
+        const shouldOverwriteStatus = !alreadyFinalized || incomingPriority > existingPriority;
+
         await this.callLogsService.update(callLog.id, {
-          duration: durationInSeconds,
+          duration: alreadyFinalized ? callLog.duration : durationInSeconds,
           cost: costInRupees,
-          callStatus: finalStatus,
+          callStatus: shouldOverwriteStatus ? finalStatus : callLog.callStatus,
           sessionId: callSummary.room_name,
           roomName: callSummary.room_name,
         });
@@ -394,7 +423,7 @@ export class WebhooksController {
           try {
             // Translate history to English before saving
             const translatedHistory = await this.translateHistoryToEnglish(processedHistory);
-            
+
             await this.chatLogsService.create({
               callLogId: callLog.id,
               roomName: callSummary.room_name,
