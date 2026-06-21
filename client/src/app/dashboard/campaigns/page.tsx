@@ -154,13 +154,13 @@ export default function CampaignsPage() {
 
   return (
     <div className="min-h-screen bg-gray-50 p-6">
-      <div className="max-w-4xl mx-auto space-y-6">
+      <div className="max-w-7xl mx-auto space-y-6">
 
         {/* Header */}
-        <div className="flex items-center justify-between">
+        <div className="bg-white border border-black rounded-xl p-6 flex items-center justify-between">
           <div>
             <h1 className="text-2xl font-bold text-gray-900 flex items-center gap-2">
-              <Zap className="w-6 h-6 text-blue-500" /> Call Campaign
+              <Zap className="w-6 h-6 text-emerald-500" /> Call Campaign
             </h1>
             <p className="text-sm text-gray-500 mt-0.5">Upload a contact list and assign an assistant to launch a call campaign.</p>
           </div>
@@ -173,22 +173,22 @@ export default function CampaignsPage() {
         {/* Step 1 - Upload */}
         <div className="bg-white border border-gray-200 rounded-xl p-6 space-y-5">
           <div className="flex items-center gap-2">
-            <FileSpreadsheet className="w-5 h-5 text-blue-500" />
+            <FileSpreadsheet className="w-5 h-5 text-emerald-500" />
             <h2 className="font-bold text-gray-800">Step 1 — Upload Contact File</h2>
             <span className="text-xs text-gray-400">Accepted formats: .csv and .xlsx</span>
           </div>
 
           {/* Drop Zone */}
-          <label className="relative flex flex-col items-center justify-center border-2 border-dashed border-gray-300 hover:border-blue-400 rounded-xl p-12 cursor-pointer transition-colors bg-gray-50 hover:bg-blue-50/20">
+          <label className="relative flex flex-col items-center justify-center border-2 border-dashed border-gray-300 hover:border-emerald-400 rounded-xl p-12 cursor-pointer transition-colors bg-gray-50 hover:bg-emerald-50/20">
             <input type="file" accept=".csv,.xlsx,.xls" className="absolute inset-0 opacity-0 cursor-pointer"
               onChange={e => e.target.files?.[0] && setFile(e.target.files[0])} />
             <Upload className="w-10 h-10 text-gray-400 mb-3" />
             {file ? (
-              <span className="font-semibold text-blue-600">{file.name}</span>
+              <span className="font-semibold text-emerald-600">{file.name}</span>
             ) : (
               <>
                 <span className="text-gray-700 font-medium">Drag & drop your file here</span>
-                <span className="text-sm text-blue-500 mt-1">or click to browse</span>
+                <span className="text-sm text-emerald-500 mt-1">or click to browse</span>
                 <span className="text-xs text-gray-400 mt-1">Supported: .csv, .xlsx</span>
               </>
             )}
@@ -202,17 +202,17 @@ export default function CampaignsPage() {
                 value={sessionName}
                 onChange={e => setSessionName(e.target.value)}
                 placeholder="e.g. June Campaign Batch 1"
-                className="w-full h-10 px-3 border border-gray-300 rounded-lg text-sm text-gray-900 bg-white focus:outline-none focus:ring-2 focus:ring-blue-400"
+                className="w-full h-10 px-3 border border-gray-300 rounded-lg text-sm text-gray-900 bg-white focus:outline-none focus:ring-2 focus:ring-emerald-400"
               />
             </div>
             <div>
               <div className="flex justify-between mb-1.5">
                 <label className="text-xs font-bold uppercase tracking-wide text-gray-700">Number of Calls Per Minute</label>
-                <span className="text-xs font-bold text-blue-600">{callDelaySeconds}s delaySeconds</span>
+                <span className="text-xs font-bold text-emerald-600">{callDelaySeconds}s delaySeconds</span>
               </div>
               <input type="range" min="4" max="7" step="1" value={callDelaySeconds}
                 onChange={e => setCallDelaySeconds(+e.target.value)}
-                className="w-full accent-blue-500" />
+                className="w-full accent-emerald-500" />
               <div className="flex justify-between text-xs text-gray-400 mt-0.5">
                 <span>FAST</span><span className="text-gray-400 text-[10px]">Standard pace: ~12 calls/min</span><span>STEADY</span>
               </div>
@@ -248,13 +248,13 @@ export default function CampaignsPage() {
                     type="date"
                     value={startDate}
                     onChange={e => setStartDate(e.target.value)}
-                    className="flex-1 h-10 px-3 border border-gray-300 rounded-lg text-sm text-gray-900 bg-white focus:outline-none focus:ring-2 focus:ring-blue-400"
+                    className="flex-1 h-10 px-3 border border-gray-300 rounded-lg text-sm text-gray-900 bg-white focus:outline-none focus:ring-2 focus:ring-emerald-400"
                   />
                   <input
                     type="time"
                     value={startTime}
                     onChange={e => setStartTime(e.target.value)}
-                    className="w-28 h-10 px-3 border border-gray-300 rounded-lg text-sm text-gray-900 bg-white focus:outline-none focus:ring-2 focus:ring-blue-400"
+                    className="w-28 h-10 px-3 border border-gray-300 rounded-lg text-sm text-gray-900 bg-white focus:outline-none focus:ring-2 focus:ring-emerald-400"
                   />
                 </div>
               </div>
@@ -265,13 +265,13 @@ export default function CampaignsPage() {
                     type="date"
                     value={endDate}
                     onChange={e => setEndDate(e.target.value)}
-                    className="flex-1 h-10 px-3 border border-gray-300 rounded-lg text-sm text-gray-900 bg-white focus:outline-none focus:ring-2 focus:ring-blue-400"
+                    className="flex-1 h-10 px-3 border border-gray-300 rounded-lg text-sm text-gray-900 bg-white focus:outline-none focus:ring-2 focus:ring-emerald-400"
                   />
                   <input
                     type="time"
                     value={endTime}
                     onChange={e => setEndTime(e.target.value)}
-                    className="w-28 h-10 px-3 border border-gray-300 rounded-lg text-sm text-gray-900 bg-white focus:outline-none focus:ring-2 focus:ring-blue-400"
+                    className="w-28 h-10 px-3 border border-gray-300 rounded-lg text-sm text-gray-900 bg-white focus:outline-none focus:ring-2 focus:ring-emerald-400"
                   />
                 </div>
               </div>
@@ -293,8 +293,8 @@ export default function CampaignsPage() {
         {/* Step 2 - Select Assistant */}
         <div className="bg-white border border-gray-200 rounded-xl p-6 space-y-4">
           <div className="flex items-center gap-2">
-            <div className="w-8 h-8 bg-blue-100 rounded-lg flex items-center justify-center">
-              <Zap className="w-4 h-4 text-blue-500" />
+            <div className="w-8 h-8 bg-emerald-100 rounded-lg flex items-center justify-center">
+              <Zap className="w-4 h-4 text-emerald-500" />
             </div>
             <div>
               <h2 className="font-bold text-gray-800">Step 2 — Select an Assistant</h2>
@@ -305,9 +305,9 @@ export default function CampaignsPage() {
             {assistants.length === 0 ? (
               <p className="text-sm text-gray-400 py-4 text-center">No assistants found. Create one first.</p>
             ) : assistants.map(a => (
-              <label key={a.id} className={`flex items-center gap-3 p-3 border rounded-xl cursor-pointer transition-all ${selectedAssistantId === a.id ? "border-blue-400 bg-blue-50" : "border-gray-200 hover:border-gray-300"}`}>
+              <label key={a.id} className={`flex items-center gap-3 p-3 border rounded-xl cursor-pointer transition-all ${selectedAssistantId === a.id ? "border-emerald-400 bg-emerald-50" : "border-gray-200 hover:border-gray-300"}`}>
                 <input type="radio" name="assistant" value={a.id} checked={selectedAssistantId === a.id}
-                  onChange={() => setSelectedAssistantId(a.id)} className="accent-blue-500" />
+                  onChange={() => setSelectedAssistantId(a.id)} className="accent-emerald-500" />
                 <div className="w-8 h-8 bg-gray-100 rounded-lg flex items-center justify-center text-gray-500 text-xs">🎤</div>
                 <div>
                   <p className="text-sm font-semibold text-gray-800">{a.name}</p>
@@ -335,7 +335,7 @@ export default function CampaignsPage() {
               <Upload className="w-4 h-4" /> {loading ? "Uploading..." : "Upload"}
             </button>
             <button onClick={() => { if (sessions[0]) startCampaign(sessions[0].sessionId); }}
-              className="flex items-center gap-2 px-5 py-2.5 bg-blue-600 hover:bg-blue-700 text-white rounded-lg text-sm font-semibold transition-colors shadow-md shadow-blue-500/20">
+              className="flex items-center gap-2 px-5 py-2.5 bg-emerald-600 hover:bg-emerald-700 text-white rounded-lg text-sm font-semibold transition-colors shadow-md shadow-emerald-500/20">
               <Play className="w-4 h-4" /> Start Campaign
             </button>
           </div>
@@ -345,8 +345,8 @@ export default function CampaignsPage() {
         <div className="bg-white border border-gray-200 rounded-xl overflow-hidden">
           <div className="flex items-center justify-between p-4 border-b border-gray-100">
             <div className="flex items-center gap-2">
-              <div className="w-8 h-8 bg-blue-100 rounded-lg flex items-center justify-center">
-                <Zap className="w-4 h-4 text-blue-500" />
+              <div className="w-8 h-8 bg-emerald-100 rounded-lg flex items-center justify-center">
+                <Zap className="w-4 h-4 text-emerald-500" />
               </div>
               <div>
                 <h2 className="font-bold text-gray-800">Call Campaign Sessions</h2>
@@ -361,7 +361,7 @@ export default function CampaignsPage() {
               <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-400" />
               <input value={sessionSearch} onChange={e => setSessionSearch(e.target.value)}
                 placeholder="Search Uploaded Session"
-                className="w-full pl-9 pr-3 h-9 border border-gray-200 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-blue-400" />
+                className="w-full pl-9 pr-3 h-9 border border-gray-200 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-emerald-400" />
             </div>
             <div className="flex gap-2">
               <button onClick={pauseQueue} className="flex items-center gap-1.5 px-3 py-1.5 bg-orange-500 hover:bg-orange-600 text-white text-xs font-semibold rounded-lg transition-colors">
@@ -378,7 +378,7 @@ export default function CampaignsPage() {
 
           {sessionsLoading ? (
             <div className="flex items-center justify-center py-16">
-              <div className="w-8 h-8 border-2 border-blue-200 border-t-blue-500 rounded-full animate-spin" />
+              <div className="w-8 h-8 border-2 border-emerald-200 border-t-emerald-500 rounded-full animate-spin" />
             </div>
           ) : filtered.length === 0 ? (
             <div className="flex flex-col items-center justify-center py-16 text-center text-gray-400">
@@ -404,7 +404,7 @@ export default function CampaignsPage() {
                           <p className="text-xs text-gray-400 mt-0.5">{new Date(s.createdAt).toLocaleString()}</p>
                           <div className="flex items-center gap-3 mt-2">
                             <div className="flex-1 bg-gray-100 h-1.5 rounded-full overflow-hidden max-w-xs">
-                              <div className="bg-blue-500 h-full rounded-full transition-all" style={{ width: `${pct}%` }} />
+                              <div className="bg-emerald-500 h-full rounded-full transition-all" style={{ width: `${pct}%` }} />
                             </div>
                             <span className="text-xs text-gray-500">{done}/{s.totalCount}</span>
                           </div>
@@ -417,7 +417,7 @@ export default function CampaignsPage() {
                         </div>
                         <div className="flex gap-2">
                           <button onClick={() => startCampaign(s.sessionId)} disabled={s.pendingCount === 0}
-                            className="px-3 py-1.5 bg-blue-600 hover:bg-blue-700 disabled:opacity-40 text-white text-xs font-semibold rounded-lg flex items-center gap-1">
+                            className="px-3 py-1.5 bg-emerald-600 hover:bg-emerald-700 disabled:opacity-40 text-white text-xs font-semibold rounded-lg flex items-center gap-1">
                             <Play className="w-3 h-3" /> Start
                           </button>
                           <button onClick={() => retrigger(s.sessionId)} disabled={s.failedCount === 0}
@@ -431,7 +431,7 @@ export default function CampaignsPage() {
                     {isOpen && (
                       <div className="bg-gray-50 border-t border-gray-100 px-4 pb-4">
                         {entriesLoading ? (
-                          <div className="flex justify-center py-8"><div className="w-6 h-6 border-2 border-blue-200 border-t-blue-500 rounded-full animate-spin" /></div>
+                          <div className="flex justify-center py-8"><div className="w-6 h-6 border-2 border-emerald-200 border-t-emerald-500 rounded-full animate-spin" /></div>
                         ) : entries.length === 0 ? (
                           <p className="text-center text-xs text-gray-400 py-6">No contacts in this session.</p>
                         ) : (
@@ -457,7 +457,7 @@ export default function CampaignsPage() {
                                     </td>
                                     <td className="px-4 py-2.5 text-right">
                                       <div className="flex items-center justify-end gap-1">
-                                        {e.status === "failed" && <button onClick={() => retryEntry(e.id)} className="px-2 py-1 bg-blue-50 hover:bg-blue-100 text-blue-600 rounded font-bold text-[10px]">Retry</button>}
+                                        {e.status === "failed" && <button onClick={() => retryEntry(e.id)} className="px-2 py-1 bg-emerald-50 hover:bg-emerald-100 text-emerald-600 rounded font-bold text-[10px]">Retry</button>}
                                         {e.status === "in-progress" && e.roomName && <button onClick={() => hangupEntry(e.id)} className="p-1 bg-red-50 hover:bg-red-100 text-red-500 rounded"><PhoneOff className="w-3 h-3" /></button>}
                                       </div>
                                     </td>

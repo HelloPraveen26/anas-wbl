@@ -1195,7 +1195,7 @@ export default function AssistantEditPage() {
                   }}
                   className={`flex-1 flex items-center justify-center gap-2 py-2.5 md:py-3.5 px-4 rounded-lg md:rounded-xl transition-all font-semibold text-xs md:text-sm ${
                     isTabActive
-                      ? "bg-gradient-to-r from-violet-600 to-teal-500 text-white shadow-lg shadow-violet-500/20"
+                      ? "bg-gradient-to-r from-emerald-500 to-teal-500 text-white shadow-lg shadow-emerald-500/30"
                       : "text-gray-600 hover:text-gray-900 hover:bg-gray-50"
                   }`}
                 >
@@ -1224,7 +1224,7 @@ export default function AssistantEditPage() {
                     onClick={() => setActiveTab(subTab.id as any)}
                     className={`flex items-center gap-2 px-4 py-2 text-xs font-semibold rounded-lg transition-colors ${
                       isSubActive
-                        ? "bg-violet-50 text-violet-600"
+                        ? "bg-emerald-50 text-emerald-600"
                         : "text-gray-500 hover:text-gray-950 hover:bg-gray-50"
                     }`}
                   >

@@ -3,7 +3,7 @@ name = "telephony-agent"
 version = "0.1.0"
 description = "Add your description here"
 readme = "README.md"
-requires-python = ">=3.13"
+requires-python = ">=3.12"
 dependencies = [
     "livekit-agents[aws,azure,deepgram,elevenlabs,google,groq,lmnt,openai,sarvam,silero]>=1.5.1",
     "livekit-plugins-aws[realtime]",
