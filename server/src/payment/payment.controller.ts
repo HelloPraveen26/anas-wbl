@@ -4,6 +4,7 @@ import {
   Body,
   UseGuards,
   Get,
+  Query,
   Request,
   HttpStatus,
   Res,
@@ -159,6 +160,22 @@ export class PaymentController {
       const baseUrl = this.configService.get<string>("APP_BASE_URL");
       res.redirect(`${baseUrl}/dashboard/assistants?payment=error`);
     }
+  }
+
+  @Get("instamojo/callback")
+  @ApiOperation({ summary: "Handle Instamojo payment redirect callback" })
+  async handleInstamojoCallback(
+    @Query() query: {
+      txnid: string;
+      payment_id?: string;
+      payment_request_id?: string;
+      payment_status?: string;
+    },
+    @Res() res: Response,
+  ): Promise<void> {
+    this.logger.log(`Instamojo callback query: ${JSON.stringify(query)}`);
+    const redirectUrl = await this.paymentService.handleInstamojoCallback(query);
+    res.redirect(redirectUrl);
   }
 
   @Get("history")

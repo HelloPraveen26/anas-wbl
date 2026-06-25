@@ -14,6 +14,7 @@ import { PaymentInitiationResponseDto } from "./dto/payment-response.dto";
 import { Payment } from "./entities/payment.entity";
 import { User } from "../users/entities/user.entity";
 import * as crypto from "crypto";
+import axios from "axios";
 import Razorpay = require("razorpay");
 
 
@@ -143,6 +144,80 @@ export class PaymentService {
           txnid,
           paymentUrl,
           formData,
+        });
+      }
+
+      // ─── Instamojo Flow ──────────────────────────────────────────────────
+      if (chosenGateway === 'instamojo') {
+        const clientId = this.configService.get<string>('INSTAMOJO_CLIENT_ID');
+        const clientSecret = this.configService.get<string>('INSTAMOJO_CLIENT_SECRET');
+        const isTestMode = this.configService.get<string>('INSTAMOJO_TEST_MODE') !== 'false';
+        const baseUrl = isTestMode ? 'https://test.instamojo.com' : 'https://api.instamojo.com';
+        const backendUrl = this.configService.get<string>('BACKEND_URL') || this.configService.get<string>('APP_BASE_URL');
+
+        if (!clientId || !clientSecret) {
+          throw new BadRequestException('Instamojo is not configured. Please contact administrator.');
+        }
+
+        // Step 1: Get OAuth2 access token
+        const tokenRes = await axios.post(
+          `${baseUrl}/oauth2/token/`,
+          new URLSearchParams({
+            grant_type: 'client_credentials',
+            client_id: clientId,
+            client_secret: clientSecret,
+          }).toString(),
+          { headers: { 'Content-Type': 'application/x-www-form-urlencoded' } },
+        );
+        const accessToken = tokenRes.data.access_token;
+        if (!accessToken) {
+          throw new InternalServerErrorException('Failed to obtain Instamojo access token');
+        }
+
+        const baseAmount = createPaymentDto.baseAmount ?? createPaymentDto.amount;
+
+        // Step 2: Create payment request
+        const paymentRequestRes = await axios.post(
+          `${baseUrl}/v2/payment_requests/`,
+          {
+            amount: amount,
+            purpose: 'Wallet Top Up',
+            buyer_name: firstname,
+            email,
+            phone: phone || undefined,
+            redirect_url: `${backendUrl}/payment/instamojo/callback?txnid=${txnid}`,
+            send_email: false,
+            send_sms: false,
+            allow_repeated_payments: false,
+          },
+          { headers: { Authorization: `Bearer ${accessToken}`, 'Content-Type': 'application/json' } },
+        );
+
+        const paymentUrl: string = paymentRequestRes.data.longurl;
+        const paymentRequestId: string = paymentRequestRes.data.id;
+
+        if (!paymentUrl) {
+          throw new InternalServerErrorException('Instamojo did not return a payment URL');
+        }
+
+        const payment = this.paymentRepository.create({
+          txnid,
+          amount,
+          hash: paymentRequestId,  // reuse hash column to store Instamojo payment_request_id
+          udf2: String(baseAmount), // base amount for credit calculation on callback
+          paymentSource: 'instamojo',
+          userId,
+        });
+        await this.paymentRepository.save(payment);
+
+        this.logger.log(`Instamojo payment request created for user ${userId}, txnid: ${txnid}`);
+
+        return new PaymentInitiationResponseDto({
+          success: true,
+          message: 'Payment initiated',
+          txnid,
+          paymentUrl,
+          formData: {},
         });
       }
 
@@ -378,6 +453,62 @@ export class PaymentService {
     // Return redirect URL for cancelled payments
     const appBaseUrl = this.configService.get<string>("APP_BASE_URL");
     return `${appBaseUrl}/dashboard/assistants?payment=cancelled`;
+  }
+
+  async handleInstamojoCallback(query: {
+    txnid: string;
+    payment_id?: string;
+    payment_request_id?: string;
+    payment_status?: string;
+  }): Promise<string> {
+    this.logger.log(`Instamojo callback received: ${JSON.stringify(query)}`);
+    const appBaseUrl = this.configService.get<string>('APP_BASE_URL');
+
+    try {
+      const existingPayment = await this.paymentRepository.findOne({
+        where: { txnid: query.txnid },
+      });
+
+      if (!existingPayment) {
+        this.logger.error(`Instamojo: payment not found for txnid: ${query.txnid}`);
+        return `${appBaseUrl}/dashboard/assistants?payment=error`;
+      }
+
+      const isSuccess = query.payment_status === 'Credit';
+
+      await this.paymentRepository.update(
+        { id: existingPayment.id },
+        {
+          status: isSuccess ? 'success' : 'failure',
+          mihpayid: query.payment_id,
+          udf1: query.payment_request_id,
+        },
+      );
+
+      if (isSuccess) {
+        const rawAmount = parseFloat(existingPayment.udf2 || existingPayment.amount || '0');
+        if (rawAmount > 0) {
+          const payingUser = await this.userRepository.findOne({ where: { id: existingPayment.userId } });
+          const costPerMinute = Number(payingUser?.costPerMinute) || 5.0;
+          const creditsToAdd = Math.floor(rawAmount / costPerMinute);
+
+          this.logger.log(
+            `Instamojo top-up: ₹${rawAmount} ÷ ₹${costPerMinute}/min = ${creditsToAdd} credits for user ${existingPayment.userId}`,
+          );
+
+          if (creditsToAdd > 0) {
+            await this.userRepository.increment({ id: existingPayment.userId }, 'credits', creditsToAdd);
+          }
+          await this.userRepository.increment({ id: existingPayment.userId }, 'balance', rawAmount);
+        }
+        return `${appBaseUrl}/dashboard/assistants?payment=success`;
+      }
+
+      return `${appBaseUrl}/dashboard/assistants?payment=failed`;
+    } catch (error) {
+      this.logger.error(`Instamojo callback error: ${error.message}`, error.stack);
+      return `${appBaseUrl}/dashboard/assistants?payment=error`;
+    }
   }
 
   private generatePayuHash(params: any, salt: string): string {

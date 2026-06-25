@@ -32,12 +32,12 @@ export class CreatePaymentDto {
   baseAmount?: number;
 
   @ApiPropertyOptional({
-    description: 'Payment gateway to use: payu or razorpay (default: razorpay)',
-    enum: ['payu', 'razorpay'],
+    description: 'Payment gateway to use: payu, razorpay, or instamojo (default: razorpay)',
+    enum: ['payu', 'razorpay', 'instamojo'],
     example: 'razorpay',
     default: 'razorpay',
   })
   @IsOptional()
-  @IsIn(['payu', 'razorpay'], { message: 'gateway must be payu or razorpay' })
-  gateway?: 'payu' | 'razorpay';
+  @IsIn(['payu', 'razorpay', 'instamojo'], { message: 'gateway must be payu, razorpay, or instamojo' })
+  gateway?: 'payu' | 'razorpay' | 'instamojo';
 }

@@ -49,7 +49,7 @@ export function BuyCreditsDialog({
   const [amount, setAmount] = useState("");
   const [isLoading, setIsLoading] = useState(false);
   const [error, setError] = useState("");
-  const [gateway, setGateway] = useState<"razorpay" | "payu">("razorpay");
+  const [gateway, setGateway] = useState<"razorpay" | "payu" | "instamojo">("razorpay");
 
   const getAuthHeaders = () => {
     const token = authManager.getToken();
@@ -207,6 +207,14 @@ export function BuyCreditsDialog({
 
         const rzp = new (window as any).Razorpay(options);
         rzp.open();
+        return;
+      }
+
+      // ─── Instamojo Redirect Flow ────────────────────────────────────────
+      if (paymentData.paymentUrl && paymentData.paymentUrl !== "razorpay" && gateway === "instamojo") {
+        setOpen(false);
+        onPaymentInitiated?.();
+        window.location.href = paymentData.paymentUrl;
         return;
       }
 
@@ -402,7 +410,7 @@ export function BuyCreditsDialog({
           {/* Payment Method Selector */}
           <div className="space-y-2">
             <Label className="text-sm font-semibold text-gray-700">Payment Method</Label>
-            <div className="grid grid-cols-2 gap-3">
+            <div className="grid grid-cols-3 gap-3">
               <button
                 type="button"
                 onClick={() => setGateway("razorpay")}
@@ -437,6 +445,23 @@ export function BuyCreditsDialog({
                   <span className="ml-1 text-[10px] font-black bg-teal-600 text-white px-1.5 py-0.5 rounded-full">✓</span>
                 )}
               </button>
+              <button
+                type="button"
+                onClick={() => setGateway("instamojo")}
+                disabled={isLoading}
+                className={cn(
+                  "flex items-center justify-center gap-2 p-3 rounded-xl border-2 font-semibold text-sm transition-all duration-200",
+                  gateway === "instamojo"
+                    ? "border-teal-500 bg-teal-50 text-teal-700 shadow-sm shadow-teal-100"
+                    : "border-gray-200 text-gray-500 hover:border-teal-300 hover:bg-gray-50"
+                )}
+              >
+                <span className="text-base">⚡</span>
+                Instamojo
+                {gateway === "instamojo" && (
+                  <span className="ml-1 text-[10px] font-black bg-teal-600 text-white px-1.5 py-0.5 rounded-full">✓</span>
+                )}
+              </button>
             </div>
           </div>
 
@@ -450,7 +475,7 @@ export function BuyCreditsDialog({
                 <p className="text-xs font-bold text-emerald-900 uppercase tracking-wide">Secure Payment</p>
                 <p className="text-[11px] text-emerald-700/80 leading-relaxed font-medium">
                   Your transaction is encrypted and secured by{" "}
-                  {gateway === "razorpay" ? "Razorpay" : "PayU"}.
+                  {gateway === "razorpay" ? "Razorpay" : gateway === "payu" ? "PayU" : "Instamojo"}.
                   Credits are added instantly after success.
                 </p>
               </div>
@@ -483,7 +508,7 @@ export function BuyCreditsDialog({
               ) : (
                 <>
                   <CreditCard className="w-5 h-5 mr-2 group-hover:rotate-12 transition-transform" />
-                  {isBlocked ? "Contact Admin" : `Pay via ${gateway === "razorpay" ? "Razorpay" : "PayU"}`}
+                  {isBlocked ? "Contact Admin" : `Pay via ${gateway === "razorpay" ? "Razorpay" : gateway === "payu" ? "PayU" : "Instamojo"}`}
                   {amountValue > 0 && !isBlocked && <span className="ml-1 opacity-90">(₹{total.toLocaleString()})</span>}
                   <ArrowRight className="w-4 h-4 ml-2 group-hover:translate-x-1 transition-transform opacity-50" />
                 </>
