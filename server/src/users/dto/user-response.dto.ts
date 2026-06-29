@@ -89,6 +89,14 @@ export class UserResponseDto {
   @Expose()
   callHangupSeconds?: number;
 
+  @ApiPropertyOptional({ description: "Billing address" })
+  @Expose()
+  billingAddress?: Record<string, any>;
+
+  @ApiPropertyOptional({ description: "Organization details" })
+  @Expose()
+  organizationDetails?: Record<string, any>;
+
   constructor(user: User) {
     Object.assign(this, user);
   }

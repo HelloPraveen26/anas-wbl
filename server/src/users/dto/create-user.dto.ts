@@ -73,4 +73,10 @@ export class CreateUserDto {
   @IsOptional()
   @IsNumber()
   callHangupSeconds?: number;
+
+  @IsOptional()
+  billingAddress?: Record<string, any>;
+
+  @IsOptional()
+  organizationDetails?: Record<string, any>;
 }

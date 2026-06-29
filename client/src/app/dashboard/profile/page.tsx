@@ -12,6 +12,8 @@ interface UserProfile {
   profilePicture?: string;
   createdAt: string;
   updatedAt: string;
+  billingAddress?: BillingData;
+  organizationDetails?: OrgData;
 }
 
 interface BillingData {
@@ -75,23 +77,11 @@ export default function ProfilePage() {
         setUserProfile(userData);
         setBasicForm({ firstName: userData.firstName || "", lastName: userData.lastName || "", phone: userData.phone || "" });
         currentEmail = userData.email;
+        if (userData.billingAddress) setBillingForm(userData.billingAddress);
+        if (userData.organizationDetails) setOrgForm(userData.organizationDetails);
       }
 
       if (currentEmail) {
-        const savedBilling = localStorage.getItem(`billingAddress_${currentEmail}`);
-        if (savedBilling) {
-          setBillingForm(JSON.parse(savedBilling));
-        } else {
-          setBillingForm({ building: "", street: "", city: "", state: "", zipCode: "", country: "" });
-        }
-
-        const savedOrg = localStorage.getItem(`organizationDetails_${currentEmail}`);
-        if (savedOrg) {
-          setOrgForm(JSON.parse(savedOrg));
-        } else {
-          setOrgForm({ organizationName: "", domain: "" });
-        }
-
         const savedPicture = localStorage.getItem(`profilePicture_${currentEmail}`);
         if (savedPicture) {
           setProfilePicture(savedPicture);
@@ -116,23 +106,11 @@ export default function ProfilePage() {
         setUserProfile(data);
         localStorage.setItem("user", JSON.stringify(data));
         setBasicForm({ firstName: data.firstName || "", lastName: data.lastName || "", phone: data.phone || "" });
+        if (data.billingAddress) setBillingForm(data.billingAddress);
+        if (data.organizationDetails) setOrgForm(data.organizationDetails);
         
         const fetchEmail = data.email;
         if (fetchEmail) {
-          const savedBilling = localStorage.getItem(`billingAddress_${fetchEmail}`);
-          if (savedBilling) {
-            setBillingForm(JSON.parse(savedBilling));
-          } else {
-            setBillingForm({ building: "", street: "", city: "", state: "", zipCode: "", country: "" });
-          }
-
-          const savedOrg = localStorage.getItem(`organizationDetails_${fetchEmail}`);
-          if (savedOrg) {
-            setOrgForm(JSON.parse(savedOrg));
-          } else {
-            setOrgForm({ organizationName: "", domain: "" });
-          }
-
           const savedPicture = localStorage.getItem(`profilePicture_${fetchEmail}`);
           if (savedPicture) {
             setProfilePicture(savedPicture);
@@ -172,7 +150,7 @@ export default function ProfilePage() {
     reader.readAsDataURL(file);
   };
 
-  const handleBasicSave = async () => {
+  const handleBasicSave = async (updatedBilling?: BillingData, updatedOrg?: OrgData) => {
     if (!basicForm.firstName.trim()) return showMessage("error", "First name is required");
     setSaving(true);
     try {
@@ -182,7 +160,13 @@ export default function ProfilePage() {
       const response = await fetch(`${API_BASE_URL}/users/profile`, {
         method: "PATCH",
         headers: { "Content-Type": "application/json", Authorization: `Bearer ${token}` },
-        body: JSON.stringify({ firstName: basicForm.firstName.trim(), lastName: basicForm.lastName.trim(), phone: basicForm.phone.trim() || undefined }),
+        body: JSON.stringify({
+          firstName: basicForm.firstName.trim(),
+          lastName: basicForm.lastName.trim(),
+          phone: basicForm.phone.trim() || undefined,
+          billingAddress: updatedBilling || billingForm,
+          organizationDetails: updatedOrg || orgForm,
+        }),
       });
 
       if (response.ok) {
@@ -201,20 +185,14 @@ export default function ProfilePage() {
     }
   };
 
-  const handleBillingSave = () => {
+  const handleBillingSave = async () => {
     if (!billingForm.building || !billingForm.street || !billingForm.city || !billingForm.state || !billingForm.zipCode || !billingForm.country) return showMessage("error", "Please fill all billing address fields");
-    if (userProfile?.email) {
-      localStorage.setItem(`billingAddress_${userProfile.email}`, JSON.stringify(billingForm));
-    }
-    showMessage("success", "Billing address saved successfully");
+    await handleBasicSave(billingForm, undefined);
   };
 
-  const handleOrgSave = () => {
+  const handleOrgSave = async () => {
     if (!orgForm.organizationName || !orgForm.domain) return showMessage("error", "Please fill all organization fields");
-    if (userProfile?.email) {
-      localStorage.setItem(`organizationDetails_${userProfile.email}`, JSON.stringify(orgForm));
-    }
-    showMessage("success", "Organization details saved successfully");
+    await handleBasicSave(undefined, orgForm);
   };
 
   const handleProfileNext = () => {
@@ -231,9 +209,7 @@ export default function ProfilePage() {
     if (!orgForm.organizationName || !orgForm.domain) return showMessage("error", "Please fill all organization fields");
     setSaving(true);
     try {
-      await handleBasicSave();
-      handleBillingSave();
-      handleOrgSave();
+      await handleBasicSave(billingForm, orgForm);
     } catch (error) {
       // Error handling is done in handleBasicSave
     } finally {
