@@ -127,6 +127,12 @@ export class User {
   @Column({ name: "call_hangup_seconds", type: "int", default: 120 })
   callHangupSeconds: number;
 
+  @Column({ name: "billing_address", type: "json", nullable: true })
+  billingAddress?: Record<string, any>;
+
+  @Column({ name: "organization_details", type: "json", nullable: true })
+  organizationDetails?: Record<string, any>;
+
   @OneToMany("Assistant", "user")
   assistants: any[];
 

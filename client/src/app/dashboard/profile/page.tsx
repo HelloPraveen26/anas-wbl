@@ -12,6 +12,8 @@ interface UserProfile {
   profilePicture?: string;
   createdAt: string;
   updatedAt: string;
+  billingAddress?: BillingData;
+  organizationDetails?: OrgData;
 }
 
 interface BillingData {
@@ -69,20 +71,24 @@ export default function ProfilePage() {
       setLoading(true);
 
       const storedUser = localStorage.getItem("user");
+      let currentEmail = "";
       if (storedUser) {
         const userData = JSON.parse(storedUser);
         setUserProfile(userData);
         setBasicForm({ firstName: userData.firstName || "", lastName: userData.lastName || "", phone: userData.phone || "" });
+        currentEmail = userData.email;
+        if (userData.billingAddress) setBillingForm(userData.billingAddress);
+        if (userData.organizationDetails) setOrgForm(userData.organizationDetails);
       }
 
-      const savedBilling = localStorage.getItem("billingAddress");
-      if (savedBilling) setBillingForm(JSON.parse(savedBilling));
-
-      const savedOrg = localStorage.getItem("organizationDetails");
-      if (savedOrg) setOrgForm(JSON.parse(savedOrg));
-
-      const savedPicture = localStorage.getItem("profilePicture");
-      if (savedPicture) setProfilePicture(savedPicture);
+      if (currentEmail) {
+        const savedPicture = localStorage.getItem(`profilePicture_${currentEmail}`);
+        if (savedPicture) {
+          setProfilePicture(savedPicture);
+        } else {
+          setProfilePicture("");
+        }
+      }
 
       const token = getToken();
       if (!token) {
@@ -100,7 +106,18 @@ export default function ProfilePage() {
         setUserProfile(data);
         localStorage.setItem("user", JSON.stringify(data));
         setBasicForm({ firstName: data.firstName || "", lastName: data.lastName || "", phone: data.phone || "" });
-        if (data.profilePicture && !savedPicture) setProfilePicture(data.profilePicture);
+        if (data.billingAddress) setBillingForm(data.billingAddress);
+        if (data.organizationDetails) setOrgForm(data.organizationDetails);
+        
+        const fetchEmail = data.email;
+        if (fetchEmail) {
+          const savedPicture = localStorage.getItem(`profilePicture_${fetchEmail}`);
+          if (savedPicture) {
+            setProfilePicture(savedPicture);
+          } else {
+            setProfilePicture(data.profilePicture || "");
+          }
+        }
       }
     } catch (error) {
       console.error(error);
@@ -124,14 +141,16 @@ export default function ProfilePage() {
     reader.onloadend = () => {
       const base64String = reader.result as string;
       setProfilePicture(base64String);
-      localStorage.setItem("profilePicture", base64String);
+      if (userProfile?.email) {
+        localStorage.setItem(`profilePicture_${userProfile.email}`, base64String);
+      }
       showMessage("success", "Profile picture updated");
       setUploadingImage(false);
     };
     reader.readAsDataURL(file);
   };
 
-  const handleBasicSave = async () => {
+  const handleBasicSave = async (updatedBilling?: BillingData, updatedOrg?: OrgData) => {
     if (!basicForm.firstName.trim()) return showMessage("error", "First name is required");
     setSaving(true);
     try {
@@ -141,7 +160,13 @@ export default function ProfilePage() {
       const response = await fetch(`${API_BASE_URL}/users/profile`, {
         method: "PATCH",
         headers: { "Content-Type": "application/json", Authorization: `Bearer ${token}` },
-        body: JSON.stringify({ firstName: basicForm.firstName.trim(), lastName: basicForm.lastName.trim(), phone: basicForm.phone.trim() || undefined }),
+        body: JSON.stringify({
+          firstName: basicForm.firstName.trim(),
+          lastName: basicForm.lastName.trim(),
+          phone: basicForm.phone.trim() || undefined,
+          billingAddress: updatedBilling || billingForm,
+          organizationDetails: updatedOrg || orgForm,
+        }),
       });
 
       if (response.ok) {
@@ -160,16 +185,14 @@ export default function ProfilePage() {
     }
   };
 
-  const handleBillingSave = () => {
+  const handleBillingSave = async () => {
     if (!billingForm.building || !billingForm.street || !billingForm.city || !billingForm.state || !billingForm.zipCode || !billingForm.country) return showMessage("error", "Please fill all billing address fields");
-    localStorage.setItem("billingAddress", JSON.stringify(billingForm));
-    showMessage("success", "Billing address saved successfully");
+    await handleBasicSave(billingForm, undefined);
   };
 
-  const handleOrgSave = () => {
+  const handleOrgSave = async () => {
     if (!orgForm.organizationName || !orgForm.domain) return showMessage("error", "Please fill all organization fields");
-    localStorage.setItem("organizationDetails", JSON.stringify(orgForm));
-    showMessage("success", "Organization details saved successfully");
+    await handleBasicSave(undefined, orgForm);
   };
 
   const handleProfileNext = () => {
@@ -186,9 +209,7 @@ export default function ProfilePage() {
     if (!orgForm.organizationName || !orgForm.domain) return showMessage("error", "Please fill all organization fields");
     setSaving(true);
     try {
-      await handleBasicSave();
-      handleBillingSave();
-      handleOrgSave();
+      await handleBasicSave(billingForm, orgForm);
     } catch (error) {
       // Error handling is done in handleBasicSave
     } finally {
@@ -204,7 +225,9 @@ export default function ProfilePage() {
     if (!/(?=.*[a-z])(?=.*[A-Z])(?=.*\d)/.test(passwordForm.newPassword)) return showMessage("error", "Password must contain uppercase, lowercase, and a number");
 
     const passwordData = { currentPassword: passwordForm.currentPassword, newPassword: passwordForm.newPassword, changedAt: new Date().toISOString() };
-    localStorage.setItem("passwordChange", JSON.stringify(passwordData));
+    if (userProfile?.email) {
+      localStorage.setItem(`passwordChange_${userProfile.email}`, JSON.stringify(passwordData));
+    }
     showMessage("success", "Password changed successfully");
     setPasswordForm({ currentPassword: "", newPassword: "", confirmPassword: "" });
   };
@@ -631,7 +654,7 @@ export default function ProfilePage() {
                     </svg>
                     <div>
                       <h4 className="text-sm font-bold text-amber-900 mb-1">Password Security</h4>
-                      <p className="text-xs text-amber-800">Make sure your password is strong and unique. Last changed: {localStorage.getItem('passwordChange') ? JSON.parse(localStorage.getItem('passwordChange')!).changedAt.split('T')[0] : 'Never'}</p>
+                      <p className="text-xs text-amber-800">Make sure your password is strong and unique. Last changed: {userProfile?.email && localStorage.getItem(`passwordChange_${userProfile.email}`) ? JSON.parse(localStorage.getItem(`passwordChange_${userProfile.email}`)!).changedAt.split('T')[0] : 'Never'}</p>
                     </div>
                   </div>
                 </div>

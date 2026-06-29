@@ -140,9 +140,8 @@ export default function CampaignsPage() {
 
   const downloadCsvTemplate = () => {
     const rows = [
-      ["customer-phone", "assistant-phone", "first_name", "last_name", "reason"],
-      ["+919876543210", "+19282185402", "John", "Doe", "Follow-up call"],
-      ["+918765432109", "+19282185402", "Jane", "Smith", "Product demo"],
+      ["assistant-phone", "customer-phone", "Name"],
+      ["+13502072714", "+919361363667", "harsha"],
     ];
     const csv = rows.map(r => r.join(",")).join("\n");
     const blob = new Blob([csv], { type: "text/csv" });
