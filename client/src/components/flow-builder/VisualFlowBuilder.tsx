@@ -266,20 +266,20 @@ export function VisualFlowBuilder({ value, onChange }: VisualFlowBuilderProps) {
                 className="bg-[#f8f9fa]"
             >
                 <Background gap={24} size={2} color="#000000ff" />
-                <Controls className="bg-white border-purple-50 fill-purple-600 text-purple-600 shadow-lg rounded-lg" />
+                <Controls className="bg-white border-emerald-50 fill-emerald-600 text-emerald-600 shadow-lg rounded-lg" />
             </ReactFlow>
 
             <div className="absolute top-4 right-4 z-10 flex gap-2">
                 <Button
                     variant="outline"
                     onClick={resetFlow}
-                    className="h-10 px-6 border-purple-100 text-purple-600 hover:bg-purple-50 bg-white font-medium rounded-lg shadow-sm"
+                    className="h-10 px-6 border-emerald-100 text-emerald-600 hover:bg-emerald-50 bg-white font-medium rounded-lg shadow-sm"
                 >
                     Clear Flow
                 </Button>
                 <Button
                     onClick={addNode}
-                    className="h-10 px-6 gap-2 shadow-lg bg-gradient-to-r from-[#8b5cf6] to-[#06b6d4] hover:from-[#7c3aed] hover:to-[#0891b2] text-white border-none rounded-lg font-semibold"
+                    className="h-10 px-6 gap-2 shadow-lg bg-emerald-600 hover:bg-emerald-700 text-white border-none rounded-lg font-semibold"
                 >
                     <Plus className="w-5 h-5" /> Add Node
                 </Button>

@@ -46,11 +46,11 @@ export default function FlowBuilderModule({ title, initialValue, onSave, onClose
             {/* Top Navigation */}
             <div className="flex items-center justify-between px-6 py-4 border-b border-gray-100 bg-[#f8f9fa]">
                 <div className="flex items-center gap-4">
-                    <button onClick={onClose} className="p-2 hover:bg-purple-100/50 rounded-full transition-colors text-purple-700">
+                    <button onClick={onClose} className="p-2 hover:bg-emerald-100/50 rounded-full transition-colors text-emerald-700">
                         <ArrowLeft className="w-5 h-5" />
                     </button>
                     <div>
-                        <h1 className="text-xl font-bold text-[#6d28d9]">{title || "Flow Builder"}</h1>
+                        <h1 className="text-xl font-bold text-emerald-600">{title || "Flow Builder"}</h1>
                         <p className="text-sm text-gray-500">Design your conversational flow</p>
                     </div>
                 </div>
@@ -60,7 +60,7 @@ export default function FlowBuilderModule({ title, initialValue, onSave, onClose
                     </Button>
                     <Button
                         onClick={handleSave}
-                        className="bg-gradient-to-r from-[#8b5cf6] to-[#06b6d4] hover:from-[#7c3aed] hover:to-[#0891b2] text-white border-none shadow-md shadow-purple-500/20 px-6 rounded-lg font-semibold"
+                        className="bg-emerald-600 hover:bg-emerald-700 text-white border-none shadow-md shadow-emerald-500/20 px-6 rounded-lg font-semibold"
                     >
                         Apply to Assistant
                     </Button>
@@ -78,8 +78,8 @@ export default function FlowBuilderModule({ title, initialValue, onSave, onClose
                                 className={cn(
                                     "px-6 py-2 text-sm font-semibold rounded-lg transition-all",
                                     activeTab === 'visual'
-                                        ? "bg-gradient-to-r from-[#8b5cf6] to-[#06b6d4] text-white shadow-sm"
-                                        : "text-gray-500 hover:text-purple-600 hover:bg-gray-50"
+                                        ? "bg-emerald-600 text-white shadow-sm"
+                                        : "text-gray-500 hover:text-emerald-600 hover:bg-gray-50"
                                 )}
                             >
                                 Visual Builder
@@ -89,8 +89,8 @@ export default function FlowBuilderModule({ title, initialValue, onSave, onClose
                                 className={cn(
                                     "px-6 py-2 text-sm font-medium rounded-lg transition-all ml-1",
                                     activeTab === 'prompt'
-                                        ? "bg-gradient-to-r from-[#8b5cf6] to-[#06b6d4] text-white shadow-sm"
-                                        : "text-gray-500 hover:text-purple-600 hover:bg-gray-50"
+                                        ? "bg-emerald-600 text-white shadow-sm"
+                                        : "text-gray-500 hover:text-emerald-600 hover:bg-gray-50"
                                 )}
                             >
                                 System Prompt

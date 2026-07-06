@@ -15,9 +15,9 @@ export class HubService {
         private readonly configService: ConfigService,
         private readonly httpService: HttpService,
     ) {
-        this.hubApiUrl = this.configService.get<string>('HUB_API_URL');
-        this.hubApiKey = this.configService.get<string>('HUB_API_KEY');
-        this.instanceId = this.configService.get<string>('INSTANCE_ID');
+        this.hubApiUrl = this.configService.get<string>('HUB_API_URL')?.trim();
+        this.hubApiKey = this.configService.get<string>('HUB_API_KEY')?.trim();
+        this.instanceId = this.configService.get<string>('INSTANCE_ID')?.trim();
 
         this.isConfigured =
             Boolean(this.hubApiUrl && this.hubApiKey && this.instanceId) &&

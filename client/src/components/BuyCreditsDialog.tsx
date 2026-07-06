@@ -164,7 +164,7 @@ export function BuyCreditsDialog({
           key: paymentData.formData.key,
           amount: paymentData.formData.amount,
           currency: paymentData.formData.currency || "INR",
-          name: paymentData.formData.name || "Bizgenix Ai Agent",
+          name: paymentData.formData.name || "Anas Ai Agent",
           description: paymentData.formData.description || "Wallet Top Up",
           order_id: paymentData.formData.orderId,
           handler: async function (response: any) {
@@ -339,9 +339,9 @@ export function BuyCreditsDialog({
                   initial={{ opacity: 0, y: -5 }}
                   animate={{ opacity: 1, y: 0 }}
                   exit={{ opacity: 0, y: -5 }}
-                  className="text-xs font-medium text-amber-600 bg-amber-50 p-2 rounded-lg border border-amber-100 flex items-center gap-2"
+                  className="text-xs font-medium text-emerald-600 bg-emerald-50 p-2 rounded-lg border border-emerald-100 flex items-center gap-2"
                 >
-                  <Zap className="w-3 h-3 text-amber-500 fill-amber-500" />
+                  <Zap className="w-3 h-3 text-emerald-500 fill-emerald-500" />
                   Insufficient admin credits. Please contact admin.
                 </motion.p>
               )}
@@ -383,7 +383,7 @@ export function BuyCreditsDialog({
           {/* Quick Amounts */}
           <div className="space-y-3">
             <div className="flex items-center gap-2 text-sm font-semibold text-gray-700">
-              <Zap className="w-4 h-4 text-amber-500 fill-amber-500" />
+              <Zap className="w-4 h-4 text-emerald-500 fill-emerald-500" />
               Quick Top Up
             </div>
             <div className="grid grid-cols-5 gap-2">

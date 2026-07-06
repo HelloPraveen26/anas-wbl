@@ -135,7 +135,7 @@ export default function CampaignsPage() {
     }
   };
 
-  const hangupLabel = (s: number) => s >= 3600 ? `${(s/3600).toFixed(1)}hr` : s >= 60 ? `${Math.round(s/60)}min` : `${s}s`;
+  const hangupLabel = (s: number) => s >= 3600 ? `${(s / 3600).toFixed(1)}hr` : s >= 60 ? `${Math.round(s / 60)}min` : `${s}s`;
   const filtered = sessions.filter(s => s.sessionName?.toLowerCase().includes(sessionSearch.toLowerCase()) || s.sessionId.includes(sessionSearch));
 
   const downloadCsvTemplate = () => {
@@ -277,11 +277,11 @@ export default function CampaignsPage() {
               <div>
                 <div className="flex justify-between mb-1.5">
                   <label className="text-xs font-semibold text-gray-600">↺ Failed Call Retries</label>
-                  <span className="text-xs font-bold text-orange-500">{maxRetries === 0 ? "No Retries" : `${maxRetries} MAX`}</span>
+                  <span className="text-xs font-bold text-emerald-600">{maxRetries === 0 ? "No Retries" : `${maxRetries} MAX`}</span>
                 </div>
                 <input type="range" min="0" max="5" step="1" value={maxRetries}
                   onChange={e => setMaxRetries(+e.target.value)}
-                  className="w-full accent-orange-400 mt-2" />
+                  className="w-full accent-emerald-600 mt-2" />
                 <div className="flex justify-between text-xs text-gray-400 mt-0.5"><span>NONE</span><span>5 MAX</span></div>
                 <p className="text-[10px] text-gray-400 mt-1">Times failed or unanswered calls will be retriggered</p>
               </div>
@@ -363,7 +363,7 @@ export default function CampaignsPage() {
                 className="w-full pl-9 pr-3 h-9 border border-gray-200 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-emerald-400" />
             </div>
             <div className="flex gap-2">
-              <button onClick={pauseQueue} className="flex items-center gap-1.5 px-3 py-1.5 bg-orange-500 hover:bg-orange-600 text-white text-xs font-semibold rounded-lg transition-colors">
+              <button onClick={pauseQueue} className="flex items-center gap-1.5 px-3 py-1.5 bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold rounded-lg transition-colors">
                 <Pause className="w-3 h-3" /> Pause Queue
               </button>
               <button onClick={resumeQueue} className="flex items-center gap-1.5 px-3 py-1.5 border border-gray-200 hover:bg-gray-50 text-gray-600 text-xs font-semibold rounded-lg transition-colors">

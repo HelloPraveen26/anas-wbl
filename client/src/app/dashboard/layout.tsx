@@ -232,8 +232,8 @@ export default function DashboardLayout({ children }: DashboardLayoutProps) {
       >
         {/* Header */}
         <div className="h-20 flex items-center justify-between px-4 border-b border-emerald-100">
-          <div className="flex-1">
-            <img src={cristy.src} alt="Company Logo" className="h-10 w-auto" />
+          <div className="flex-1 flex items-center h-full">
+            <img src={cristy.src} alt="Company Logo" className="h-14 w-auto object-contain" />
           </div>
           {/* Mobile Close Button */}
 

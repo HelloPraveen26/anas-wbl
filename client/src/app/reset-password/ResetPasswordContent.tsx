@@ -6,7 +6,7 @@ import Link from 'next/link';
 import { AlertCircle, Loader2, CheckCircle2, KeyRound, Eye, EyeOff } from 'lucide-react';
 import { api, ApiError } from '@/lib/api';
 import cristy from '@/assets/recover.png';
-import wavewhite from '@/assets/Icons/wavewhite.png';
+import wavewhite from '@/assets/Icons/wavewhite.jpeg';
 
 export default function ResetPasswordContent() {
     const searchParams = useSearchParams();

@@ -39,7 +39,7 @@ async function bootstrap() {
         "http://localhost:8000",
         "http://localhost:8001",
         "http://127.0.0.1:8001",
-        "https://voice.bizgenix.ai",
+        "https://voice.Anas.ai",
       ];
 
       // Allow requests with no origin (like mobile apps, curl, postman)

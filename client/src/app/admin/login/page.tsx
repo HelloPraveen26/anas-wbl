@@ -9,7 +9,7 @@ import { authManager } from '@/lib/auth';
 
 // Import assets (mapped from login page)
 import cristy from "@/assets/recover.png";
-import wavewhite from "@/assets/Icons/wavewhite.png";
+import wavewhite from "@/assets/Icons/wavewhite.jpeg";
 
 interface FormErrors {
     email?: string;
@@ -117,12 +117,9 @@ export default function AdminSignIn() {
                     </div>
 
                     <div className="space-y-4">
-                        <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-emerald-100 text-emerald-700 text-sm font-bold border border-emerald-200 uppercase tracking-wider">
-                            <Shield className="w-4 h-4" />
-                            Whitelabel Administrator
-                        </div>
+
                         <h1 className="text-5xl font-black text-gray-900 leading-tight">
-                            Control Your <span className="text-emerald-600"> Bizgenix  Agent  </span> Hub
+                            Control Your <span className="text-emerald-600">DG voice Agent  </span> Hub
                         </h1>
                         <p className="text-gray-600 text-xl max-w-md">
                             Access the central hub to provision users, manage balances, and monitor your AI voice infrastructure.
