@@ -216,6 +216,7 @@ export class MakeCallCampaignService implements OnModuleInit {
       // Mark campaign as failed
       campaign.status = CallCampaignStatus.FAILED;
       campaign.queued = false;
+      campaign.endedAt = new Date();
       await this.campaignRepository.save(campaign);
       throw error;
     }

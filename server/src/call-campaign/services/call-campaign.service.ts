@@ -40,6 +40,7 @@ export class CallCampaignService {
     settings: {
       assistantId: string;
       maxRetries: number;
+      sessionName?: string;
       schedulerStartDate?: string;
       schedulerEndDate?: string;
     },
@@ -71,7 +72,8 @@ export class CallCampaignService {
     }
 
     const sessionId = `campaign-${uuidv4()}`;
-    const sessionName = `${file.originalname.split(".")[0]} - ${new Date().toLocaleDateString()}`;
+    const defaultSessionName = `${file.originalname.split(".")[0]} - ${new Date().toLocaleDateString()}`;
+    const sessionName = settings.sessionName?.trim() ? settings.sessionName.trim() : defaultSessionName;
 
     // 3. Normalize rows and extract metadata
     const campaignsToInsert: Partial<CallCampaign>[] = [];
@@ -175,6 +177,7 @@ export class CallCampaignService {
     await this.campaignRepository.update(campaignIds, {
       queued: true,
       status: CallCampaignStatus.IN_PROGRESS,
+      startedAt: new Date(),
     });
 
     // 3. Pacing loop and scheduler
@@ -208,6 +211,8 @@ export class CallCampaignService {
       .select("cc.sessionId", "sessionId")
       .addSelect("cc.sessionName", "sessionName")
       .addSelect("MIN(cc.createdAt)", "createdAt")
+      .addSelect("MIN(cc.startedAt)", "triggerTime")
+      .addSelect("MAX(cc.endedAt)", "endTime")
       .addSelect("COUNT(*)", "totalCount")
       .addSelect("COUNT(CASE WHEN cc.status = 'completed' THEN 1 END)", "completedCount")
       .addSelect("COUNT(CASE WHEN cc.status = 'failed' THEN 1 END)", "failedCount")
@@ -306,8 +311,25 @@ export class CallCampaignService {
 
     campaign.status = CallCampaignStatus.FAILED;
     campaign.queued = false;
+    campaign.endedAt = new Date();
     await this.campaignRepository.save(campaign);
 
+    return { success: true };
+  }
+
+  async deleteSession(sessionId: string, userId: string): Promise<{ success: boolean }> {
+    const result = await this.campaignRepository.delete({ sessionId, userId });
+    if (result.affected === 0) {
+      throw new NotFoundException("Campaign session not found.");
+    }
+    return { success: true };
+  }
+
+  async deleteEntry(id: string, userId: string): Promise<{ success: boolean }> {
+    const result = await this.campaignRepository.delete({ id, userId });
+    if (result.affected === 0) {
+      throw new NotFoundException("Campaign entry not found.");
+    }
     return { success: true };
   }
 }

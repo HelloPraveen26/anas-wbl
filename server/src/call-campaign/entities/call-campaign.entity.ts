@@ -25,10 +25,10 @@ export class CallCampaign {
   @PrimaryGeneratedColumn("uuid")
   id: string;
 
-  @Column({ name: "agent_phone", length: 50, nullable: true })
+  @Column({ name: "agent_phone", nullable: true })
   agentPhone: string;
 
-  @Column({ name: "customer_phone", length: 50 })
+  @Column({ name: "customer_phone", nullable: true })
   customerPhone: string;
 
   @Column({ name: "room_name", length: 255, nullable: true })
@@ -53,10 +53,10 @@ export class CallCampaign {
   @Column({ type: "jsonb", nullable: true })
   metadata: Record<string, any>;
 
-  @Column({ name: "session_id", length: 255 })
+  @Column({ name: "session_id", length: 255, nullable: true })
   sessionId: string;
 
-  @Column({ name: "session_name", length: 255 })
+  @Column({ name: "session_name", length: 255, nullable: true })
   sessionName: string;
 
   @Column({ name: "scheduler_start_date", type: "timestamp", nullable: true })
@@ -64,6 +64,12 @@ export class CallCampaign {
 
   @Column({ name: "scheduler_end_date", type: "timestamp", nullable: true })
   schedulerEndDate: Date;
+
+  @Column({ name: "started_at", type: "timestamp", nullable: true })
+  startedAt: Date;
+
+  @Column({ name: "ended_at", type: "timestamp", nullable: true })
+  endedAt: Date;
 
   @Column({ name: "max_retries", type: "int", default: 0 })
   maxRetries: number;

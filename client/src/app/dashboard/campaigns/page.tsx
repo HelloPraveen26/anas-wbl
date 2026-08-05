@@ -1,12 +1,13 @@
 "use client";
 import { useState, useEffect, useCallback } from "react";
-import { Zap, Upload, Play, Pause, RefreshCw, Search, PhoneOff, AlertCircle, CheckCircle, FileSpreadsheet, ChevronDown, ChevronUp, Download } from "lucide-react";
+import { Zap, Upload, Play, Pause, RefreshCw, Search, PhoneOff, AlertCircle, CheckCircle, FileSpreadsheet, ChevronDown, ChevronUp, Download, Trash2, Clock } from "lucide-react";
 import { authManager } from "@/lib/auth";
 import { getApiBaseUrl, api } from "@/lib/api";
 
 interface Assistant { id: string; name: string; createdAt: string; }
 interface CampaignSession {
   sessionId: string; sessionName: string; createdAt: string;
+  triggerTime?: string | null; endTime?: string | null;
   totalCount: number; completedCount: number; failedCount: number;
   inProgressCount: number; pendingCount: number; isPaused: boolean;
 }
@@ -77,6 +78,7 @@ export default function CampaignsPage() {
       fd.append("file", file);
       fd.append("assistantId", selectedAssistantId);
       fd.append("maxRetries", String(maxRetries));
+      if (sessionName.trim()) fd.append("sessionName", sessionName.trim());
       const schedulerStartDate = startDate && startTime ? `${startDate}T${startTime}` : startDate || "";
       const schedulerEndDate = endDate && endTime ? `${endDate}T${endTime}` : endDate || "";
       if (schedulerStartDate) fd.append("schedulerStartDate", schedulerStartDate);
@@ -113,6 +115,28 @@ export default function CampaignsPage() {
   const retrigger = async (id: string) => { await fetch(`${getApiBaseUrl()}/call-campaigns/sessions/${id}/retrigger`, { method: "POST", headers: headers() }); fetchSessions(); if (expandedId === id) fetchEntries(id); };
   const retryEntry = async (id: string) => { await fetch(`${getApiBaseUrl()}/call-campaigns/entries/${id}/retry`, { method: "POST", headers: headers() }); if (expandedId) fetchEntries(expandedId); fetchSessions(); };
   const hangupEntry = async (id: string) => { await fetch(`${getApiBaseUrl()}/call-campaigns/entries/${id}/hangup`, { method: "POST", headers: headers() }); if (expandedId) fetchEntries(expandedId); fetchSessions(); };
+
+  const deleteSession = async (sessionId: string) => {
+    if (!confirm("Are you sure you want to delete this campaign session and all its contacts?")) return;
+    try {
+      const res = await fetch(`${getApiBaseUrl()}/call-campaigns/sessions/${sessionId}`, { method: "DELETE", headers: headers() });
+      if (res.ok) {
+        if (expandedId === sessionId) { setExpandedId(null); setEntries([]); }
+        fetchSessions();
+      }
+    } catch (e: any) { setMsg({ type: "err", text: e.message }); }
+  };
+
+  const deleteEntry = async (id: string) => {
+    if (!confirm("Are you sure you want to delete this contact entry?")) return;
+    try {
+      const res = await fetch(`${getApiBaseUrl()}/call-campaigns/entries/${id}`, { method: "DELETE", headers: headers() });
+      if (res.ok) {
+        if (expandedId) fetchEntries(expandedId);
+        fetchSessions();
+      }
+    } catch (e: any) { setMsg({ type: "err", text: e.message }); }
+  };
 
   const fetchEntries = async (sessionId: string) => {
     setEntriesLoading(true);
@@ -400,7 +424,15 @@ export default function CampaignsPage() {
                             <p className="font-semibold text-gray-800 text-sm">{s.sessionName || s.sessionId}</p>
                             {isOpen ? <ChevronUp className="w-4 h-4 text-gray-400" /> : <ChevronDown className="w-4 h-4 text-gray-400" />}
                           </div>
-                          <p className="text-xs text-gray-400 mt-0.5">{new Date(s.createdAt).toLocaleString()}</p>
+                          <div className="flex items-center gap-4 text-xs text-gray-400 mt-1 flex-wrap">
+                            <span>Created: {new Date(s.createdAt).toLocaleString()}</span>
+                            <span className="flex items-center gap-1 text-emerald-600 font-medium">
+                              <Clock className="w-3 h-3" /> Trigger: {s.triggerTime ? new Date(s.triggerTime).toLocaleString() : "Not triggered yet"}
+                            </span>
+                            <span className="flex items-center gap-1 text-purple-600 font-medium">
+                              ⏱ End: {s.endTime ? new Date(s.endTime).toLocaleString() : (s.inProgressCount > 0 || s.pendingCount > 0 ? "Running..." : "-")}
+                            </span>
+                          </div>
                           <div className="flex items-center gap-3 mt-2">
                             <div className="flex-1 bg-gray-100 h-1.5 rounded-full overflow-hidden max-w-xs">
                               <div className="bg-emerald-500 h-full rounded-full transition-all" style={{ width: `${pct}%` }} />
@@ -414,7 +446,7 @@ export default function CampaignsPage() {
                           <div><p className="text-sm font-bold text-yellow-500">{s.inProgressCount}</p><p className="text-[10px] text-gray-400">Active</p></div>
                           <div><p className="text-sm font-bold text-gray-500">{s.pendingCount}</p><p className="text-[10px] text-gray-400">Pending</p></div>
                         </div>
-                        <div className="flex gap-2">
+                        <div className="flex items-center gap-2">
                           <button onClick={() => startCampaign(s.sessionId)} disabled={s.pendingCount === 0}
                             className="px-3 py-1.5 bg-emerald-600 hover:bg-emerald-700 disabled:opacity-40 text-white text-xs font-semibold rounded-lg flex items-center gap-1">
                             <Play className="w-3 h-3" /> Start
@@ -422,6 +454,10 @@ export default function CampaignsPage() {
                           <button onClick={() => retrigger(s.sessionId)} disabled={s.failedCount === 0}
                             className="px-3 py-1.5 border border-gray-200 hover:bg-gray-50 disabled:opacity-40 text-gray-600 text-xs font-semibold rounded-lg flex items-center gap-1">
                             <RefreshCw className="w-3 h-3" /> Retry Failed
+                          </button>
+                          <button onClick={(e) => { e.stopPropagation(); deleteSession(s.sessionId); }}
+                            className="p-1.5 border border-red-200 hover:bg-red-50 text-red-500 rounded-lg flex items-center gap-1 transition-colors" title="Delete Session">
+                            <Trash2 className="w-3.5 h-3.5" />
                           </button>
                         </div>
                       </div>
@@ -457,7 +493,8 @@ export default function CampaignsPage() {
                                     <td className="px-4 py-2.5 text-right">
                                       <div className="flex items-center justify-end gap-1">
                                         {e.status === "failed" && <button onClick={() => retryEntry(e.id)} className="px-2 py-1 bg-emerald-50 hover:bg-emerald-100 text-emerald-600 rounded font-bold text-[10px]">Retry</button>}
-                                        {e.status === "in-progress" && e.roomName && <button onClick={() => hangupEntry(e.id)} className="p-1 bg-red-50 hover:bg-red-100 text-red-500 rounded"><PhoneOff className="w-3 h-3" /></button>}
+                                        {e.status === "in-progress" && e.roomName && <button onClick={() => hangupEntry(e.id)} className="p-1 bg-red-50 hover:bg-red-100 text-red-500 rounded" title="Hangup Call"><PhoneOff className="w-3 h-3" /></button>}
+                                        <button onClick={() => deleteEntry(e.id)} className="p-1 bg-red-50 hover:bg-red-100 text-red-500 rounded transition-colors" title="Delete Entry"><Trash2 className="w-3 h-3" /></button>
                                       </div>
                                     </td>
                                   </tr>

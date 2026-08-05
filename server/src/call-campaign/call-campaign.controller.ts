@@ -2,6 +2,7 @@ import {
   Controller,
   Get,
   Post,
+  Delete,
   Body,
   Param,
   UseGuards,
@@ -31,6 +32,7 @@ export class CallCampaignController {
     @UploadedFile() file: Express.Multer.File,
     @Body("assistantId") assistantId: string,
     @Body("maxRetries") maxRetries: string,
+    @Body("sessionName") sessionName?: string,
     @Body("schedulerStartDate") schedulerStartDate?: string,
     @Body("schedulerEndDate") schedulerEndDate?: string,
   ) {
@@ -48,6 +50,7 @@ export class CallCampaignController {
       {
         assistantId,
         maxRetries: retriesVal,
+        sessionName,
         schedulerStartDate,
         schedulerEndDate,
       },
@@ -104,5 +107,17 @@ export class CallCampaignController {
   @ApiOperation({ summary: "Manually trigger hangup of an active LiveKit room for a campaign target" })
   async killActiveCall(@Request() req, @Param("id") id: string) {
     return this.campaignService.killActiveCall(id, req.user.id);
+  }
+
+  @Delete("sessions/:sessionId")
+  @ApiOperation({ summary: "Delete an entire campaign session batch and its targets" })
+  async deleteSession(@Request() req, @Param("sessionId") sessionId: string) {
+    return this.campaignService.deleteSession(sessionId, req.user.id);
+  }
+
+  @Delete("entries/:id")
+  @ApiOperation({ summary: "Delete a single campaign target entry" })
+  async deleteEntry(@Request() req, @Param("id") id: string) {
+    return this.campaignService.deleteEntry(id, req.user.id);
   }
 }

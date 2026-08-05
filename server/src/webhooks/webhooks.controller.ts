@@ -382,6 +382,7 @@ export class WebhooksController {
             if (finalStatus === "Success" || finalStatus === "Answered") {
               campaign.status = CallCampaignStatus.COMPLETED;
               campaign.queued = false;
+              campaign.endedAt = new Date();
               await this.campaignRepository.save(campaign);
               this.logger.log(`[Campaign] Session ${campaign.sessionId} Target ${campaign.id} completed successfully.`);
             } else {
@@ -408,6 +409,7 @@ export class WebhooksController {
               } else {
                 campaign.status = CallCampaignStatus.FAILED;
                 campaign.queued = false;
+                campaign.endedAt = new Date();
                 await this.campaignRepository.save(campaign);
                 this.logger.log(
                   `[Campaign] Retries exhausted for campaign target ${campaign.id}. Setting status to FAILED.`,
