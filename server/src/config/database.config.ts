@@ -59,7 +59,7 @@ export const databaseConfig = (
     File,
     CallCampaign,
   ],
-  synchronize: configService.get("NODE_ENV") === "development",
+  synchronize: false,
   logging: configService.get("NODE_ENV") === "development",
   ssl:
     configService.get("NODE_ENV") === "production"
