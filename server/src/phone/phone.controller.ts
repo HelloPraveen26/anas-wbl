@@ -3,11 +3,14 @@ import {
   Post,
   Body,
   Get,
+  Sse,
   HttpStatus,
   UseGuards,
   Request,
   HttpException,
+  MessageEvent,
 } from "@nestjs/common";
+import { Observable } from "rxjs";
 import {
   ApiTags,
   ApiOperation,
@@ -25,6 +28,18 @@ import { HangupDto } from "./dto/hangup.dto";
 @Controller("phone")
 export class PhoneController {
   constructor(private readonly phoneService: PhoneService) { }
+
+  @Sse("sse")
+  @UseGuards(JwtAuthGuard)
+  @ApiBearerAuth("JWT-auth")
+  @ApiOperation({
+    summary: "Stream realtime updates via Server-Sent Events (SSE)",
+    description:
+      "Establishes an SSE stream for numbers, assistants, and active call updates.",
+  })
+  sse(@Request() req): Observable<MessageEvent> {
+    return this.phoneService.getSseStream(req.user.id);
+  }
 
   @Post("make_call")
   @UseGuards(JwtAuthGuard)

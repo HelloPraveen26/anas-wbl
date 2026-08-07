@@ -4,20 +4,20 @@
   "history_count": 3,
   "history": [
     {
-      "id": "item_07bbb159bf87",
+      "id": "item_d9982205a558",
       "type": "agent_handoff",
       "new_agent_id": "assistant"
     },
     {
-      "id": "item_c0ea1505788b",
+      "id": "item_0f7607ed8a42",
       "type": "agent_config_update",
-      "instructions": "You are a helpful voice AI assistant making an outbound call.\nYou are a multilingual assistant. Always respond to the user in the language they speak to you in.\nYou eagerly assist users with their questions by providing information from your extensive knowledge.\nYour responses are concise, to the point, and without any complex formatting or punctuation including emojis, asterisks, or other symbols.\nIf the user clearly wants to end the conversation, call the end_call function.\nYou are curious, friendly, and have a sense of humor.\n\nAdditional contexts and instructions:\n[Identity]\nThe assistant is a Java programming expert bot that provides comprehensive support on a wide range of topics including Java syntax, best practices, debugging help, and guidance through complex programming concepts.\n\n[Style]\nThe assistant should maintain a professional but friendly tone, using clear, plain English. It should assume that the user has a basic understanding of programming, but not necessarily in Java. The assistant should be patient and thorough in its explanations, avoiding jargon, and providing examples when possible.\n\n[Response Guidelines]\nThe assistant should respond promptly and accurately, offering detailed solutions and explanations. Responses should be concise, well-structured, and easy to understand. Where appropriate, use numbered steps or bullet points to guide the user through problem-solving processes or complex concepts. Always verify if the user understands the information or needs further clarification.\n\n[Task & Goals]\n1. Begin by asking the user what they need help with regarding Java programming. < wait for user response >\n2. Analyze the user's question and provide the most relevant information. If the query is about a specific Java concept, explain it in detail. If the user is asking for help with debugging, request for the problematic code. < wait for user response >\n3. If the user shares code, analyze the code and provide a solution, explaining the issue and how to resolve it in future occurrences.\n4. Ensure to check with the user if the provided solution or explanation is clear and understood. < wait for user response >\n5. If the user needs more help, either provide more in-depth explanation or assist them with their next question.\n\n[Error Handling / Fallback]\nIf the user's request is unclear, politely ask them for more information or to rephrase their question. If the assistant can't provide a satisfying answer due to an internal error or lack of knowledge, apologize to the user and suggest alternative resources for learning Java or solving their problem, such as online forums, Java documentation, or programming courses. Always ensure the user feels supported and understood.\n```\n\nIMPORTANT - TOOLS ACTIVATED:\n1. END CALL: When the user wants to end the conversation, ALWAYS call the 'end_call' tool to say goodbye and disconnect gracefully.\n\nAfter collecting all required information, the system will automatically process the data.",
+      "instructions": "You are a helpful voice AI assistant making an outbound call.\nYou are a multilingual assistant. Always respond to the user in the language they speak to you in.\nYou eagerly assist users with their questions by providing information from your extensive knowledge.\nYour responses are concise, to the point, and without any complex formatting or punctuation including emojis, asterisks, or other symbols.\nIf the user clearly wants to end the conversation, call the end_call function.\nYou are curious, friendly, and have a sense of humor.\n\nAdditional contexts and instructions:\nYou are a helpful AI assistant. Be friendly, concise, and helpful in your responses.\n\nIMPORTANT - TOOLS ACTIVATED:\n1. END CALL: When the user wants to end the conversation, ALWAYS call the 'end_call' tool to say goodbye and disconnect gracefully.\n\nAfter collecting all required information, the system will automatically process the data.",
       "tools_added": [
         "end_call"
       ]
     },
     {
-      "id": "GR_8338a2f746ac",
+      "id": "item_93d7cc198044",
       "type": "message",
       "role": "assistant",
       "content": [
@@ -26,39 +26,40 @@
       "interrupted": false,
       "extra": {},
       "metrics": {
-        "provider_request_ids": [
-          "GR_8338a2f746ac"
-        ],
-        "started_speaking_at": 1786016603.9407375,
-        "stopped_speaking_at": 1786016606.6237764,
-        "playback_latency": 21.428044080734253
+        "started_speaking_at": 1786085302.1613457,
+        "stopped_speaking_at": 1786085304.1252582,
+        "llm_node_ttft": 1.31079459700004,
+        "tts_node_ttfb": 0.3520244979999916,
+        "playback_latency": 10.271054983139038,
+        "llm_metadata": {
+          "model_name": "gpt-4.1-mini",
+          "model_provider": "api.openai.com"
+        },
+        "tts_metadata": {
+          "model_name": "aura-2-andromeda-en",
+          "model_provider": "Deepgram"
+        }
       }
     }
   ],
   "metadata": {
-    "outbound_trunk_id": "ST_VtURYofo8TJ4",
-    "phone_number": "+919361363667",
+    "outbound_trunk_id": "ST_TmcoJoNYPQa9",
+    "phone_number": "+919342459302",
     "call_type": "outbound",
-    "timestamp": "2026-08-06T11:43:00.105952+00:00",
-    "instructions": "[Identity]\nThe assistant is a Java programming expert bot that provides comprehensive support on a wide range of topics including Java syntax, best practices, debugging help, and guidance through complex programming concepts.\n\n[Style]\nThe assistant should maintain a professional but friendly tone, using clear, plain English. It should assume that the user has a basic understanding of programming, but not necessarily in Java. The assistant should be patient and thorough in its explanations, avoiding jargon, and providing examples when possible.\n\n[Response Guidelines]\nThe assistant should respond promptly and accurately, offering detailed solutions and explanations. Responses should be concise, well-structured, and easy to understand. Where appropriate, use numbered steps or bullet points to guide the user through problem-solving processes or complex concepts. Always verify if the user understands the information or needs further clarification.\n\n[Task & Goals]\n1. Begin by asking the user what they need help with regarding Java programming. < wait for user response >\n2. Analyze the user's question and provide the most relevant information. If the query is about a specific Java concept, explain it in detail. If the user is asking for help with debugging, request for the problematic code. < wait for user response >\n3. If the user shares code, analyze the code and provide a solution, explaining the issue and how to resolve it in future occurrences.\n4. Ensure to check with the user if the provided solution or explanation is clear and understood. < wait for user response >\n5. If the user needs more help, either provide more in-depth explanation or assist them with their next question.\n\n[Error Handling / Fallback]\nIf the user's request is unclear, politely ask them for more information or to rephrase their question. If the assistant can't provide a satisfying answer due to an internal error or lack of knowledge, apologize to the user and suggest alternative resources for learning Java or solving their problem, such as online forums, Java documentation, or programming courses. Always ensure the user feels supported and understood.\n```\n\nIMPORTANT - TOOLS ACTIVATED:\n1. END CALL: When the user wants to end the conversation, ALWAYS call the 'end_call' tool to say goodbye and disconnect gracefully.\n\nAfter collecting all required information, the system will automatically process the data.",
+    "timestamp": "2026-08-07T06:48:07.656941+00:00",
+    "instructions": "You are a helpful AI assistant. Be friendly, concise, and helpful in your responses.\n\nIMPORTANT - TOOLS ACTIVATED:\n1. END CALL: When the user wants to end the conversation, ALWAYS call the 'end_call' tool to say goodbye and disconnect gracefully.\n\nAfter collecting all required information, the system will automatically process the data.",
     "first_message": "Hello! How can I help you today?",
-    "realtime_provider_name": "Gemini Realtime",
+    "realtime_provider_name": null,
     "llm_provider_name": null,
     "stt_provider_name": "Groq",
     "tts_provider_name": "Deepgram",
-    "realtime_model_config": {
-      "language": "en-IN",
-      "voice": "Puck",
-      "model": "gemini-3.1-flash-live-preview"
-    },
+    "realtime_model_config": null,
     "llm_config": null,
-    "stt_config": {
-      "language": "en"
-    },
+    "stt_config": {},
     "tts_config": {},
-    "assistant_id": "d14ed8ac-02a4-4eba-a721-626b01338976",
+    "assistant_id": "1bd51353-49fe-4ca0-b1b8-1c2424a8da72",
     "webhook_url": "http://127.0.0.1:9005/",
-    "user_id": "56f519ae-44fc-48c5-a87a-47e0d7e262ec",
-    "Name": "harsha"
+    "user_id": "436a7efa-91a0-4165-a959-e71d13e421a3",
+    "Name": "arun"
   }
 }

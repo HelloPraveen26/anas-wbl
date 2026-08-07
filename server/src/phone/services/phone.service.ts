@@ -1,16 +1,16 @@
-// phone.service.ts - UPDATED WITH DEBUG LOGGING
-
-import { Injectable, Logger, HttpException, HttpStatus } from "@nestjs/common";
+import { Injectable, Logger, HttpException, HttpStatus, MessageEvent } from "@nestjs/common";
 import { HttpService } from "@nestjs/axios";
 import { ConfigService } from "@nestjs/config";
 import { InjectRepository } from "@nestjs/typeorm";
 import { Repository } from "typeorm";
-import { firstValueFrom } from "rxjs";
+import { firstValueFrom, Observable, Subject, from, interval, merge } from "rxjs";
+import { filter, map, mergeMap } from "rxjs/operators";
 import { MakeCallDto, MakeInboundCallDto } from "../dto/make-call.dto";
 import { HangupDto } from "../dto/hangup.dto";
 import { AssistantService } from "../../assistant/assistant.service";
 import { Assistant } from "../../assistant/entities/assistant.entity";
 import { RegisteredNumbersService } from "../../registered-numbers/registered-numbers.service";
+import { ContactNumbersService } from "../../contact-numbers/contact-numbers.service";
 import { CallLogsService } from "../../call-logs/call-logs.service";
 import { renderTemplate } from "../../common/utils/template.util";
 import * as path from "path";
@@ -20,6 +20,7 @@ export class PhoneService {
   private readonly baseUrl: string;
   private readonly logger = new Logger(PhoneService.name);
   private readonly agentServiceUrl: string;
+  private readonly callUpdatesSubject = new Subject<{ userId: string; data: any }>();
 
   constructor(
     private readonly httpService: HttpService,
@@ -28,6 +29,7 @@ export class PhoneService {
     @InjectRepository(Assistant)
     private readonly assistantRepository: Repository<Assistant>,
     private readonly registeredNumbersService: RegisteredNumbersService,
+    private readonly contactNumbersService: ContactNumbersService,
     private readonly callLogsService: CallLogsService,
   ) {
     this.baseUrl =
@@ -36,6 +38,55 @@ export class PhoneService {
     this.agentServiceUrl =
       this.configService.get<string>("AGENT_SERVICE_URL") ||
       "http://localhost:8000";
+  }
+
+  emitCallUpdate(userId: string, data: { contactId?: string; roomName?: string; status: "started" | "ended" }) {
+    this.callUpdatesSubject.next({ userId, data });
+  }
+
+  getSseStream(userId: string): Observable<MessageEvent> {
+    const initialState$ = from(
+      Promise.all([
+        this.registeredNumbersService.findAllByUser(userId).catch(() => []),
+        this.contactNumbersService.findAllByUser(userId).catch(() => []),
+        this.assistantService.findAll(userId).catch(() => []),
+        this.callLogsService.findAllInProgress().catch(() => []),
+      ]),
+    ).pipe(
+      map(([registeredNumbers, contactNumbers, assistants, inProgressLogs]) => {
+        const activeCalls: Record<string, string> = {};
+        if (Array.isArray(inProgressLogs)) {
+          inProgressLogs.forEach((log) => {
+            if (log.contactId && log.roomName) {
+              activeCalls[log.contactId] = log.roomName;
+            }
+          });
+        }
+
+        return [
+          { data: JSON.stringify({ type: "registered_numbers", data: registeredNumbers }) },
+          { data: JSON.stringify({ type: "contact_numbers", data: contactNumbers }) },
+          { data: JSON.stringify({ type: "assistants", data: assistants }) },
+          { data: JSON.stringify({ type: "active_calls", data: activeCalls }) },
+        ] as MessageEvent[];
+      }),
+      mergeMap((events) => from(events)),
+    );
+
+    const callUpdates$ = this.callUpdatesSubject.asObservable().pipe(
+      filter((event) => !event.userId || event.userId === userId),
+      map((event) => ({
+        data: JSON.stringify({ type: "call_update", data: event.data }),
+      } as MessageEvent)),
+    );
+
+    const ping$ = interval(15000).pipe(
+      map(() => ({
+        data: JSON.stringify({ type: "ping", timestamp: Date.now() }),
+      } as MessageEvent)),
+    );
+
+    return merge(initialState$, callUpdates$, ping$);
   }
 
   async getToolConfig(assistantId: string): Promise<any> {
@@ -358,6 +409,13 @@ After collecting all required information, the system will automatically process
           callStatus: "In Progress",
         });
       }
+      if (data.room_name) {
+        this.emitCallUpdate(userId, {
+          contactId: dto.phoneNumber,
+          roomName: data.room_name,
+          status: "started",
+        });
+      }
       return {
         ...data,
         toolConfig,
@@ -402,6 +460,10 @@ After collecting all required information, the system will automatically process
         this.httpService.post(`${this.baseUrl}/hangup`, dto),
       );
       this.logger.log(`✅ Call hung up successfully`);
+      this.emitCallUpdate("", {
+        roomName: dto.room_name,
+        status: "ended",
+      });
       return data;
     } catch (error) {
       this.logger.error(

@@ -7,6 +7,7 @@ import { PhoneService } from "./services/phone.service";
 import { Assistant } from "../assistant/entities/assistant.entity";
 import { AssistantModule } from "../assistant/assistant.module";
 import { RegisteredNumbersModule } from "../registered-numbers/registered-numbers.module";
+import { ContactNumbersModule } from "../contact-numbers/contact-numbers.module";
 import { CallLogsModule } from "../call-logs/call-logs.module";
 
 @ApiTags("phone")
@@ -16,6 +17,7 @@ import { CallLogsModule } from "../call-logs/call-logs.module";
     TypeOrmModule.forFeature([Assistant]),
     AssistantModule,
     RegisteredNumbersModule,
+    ContactNumbersModule,
     CallLogsModule,
   ],
   controllers: [PhoneController],

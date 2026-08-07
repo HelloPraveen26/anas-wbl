@@ -27,6 +27,8 @@ import { ToolConfig } from "../assistant/entities/tool-config.entity";
 import { File } from "../file-storage/entities/file.entity";
 import { CallCampaign } from "../call-campaign/entities/call-campaign.entity";
 
+import * as path from "path";
+
 export const databaseConfig = (
   configService: ConfigService,
 ): TypeOrmModuleOptions => ({
@@ -65,6 +67,6 @@ export const databaseConfig = (
     configService.get("NODE_ENV") === "production"
       ? { rejectUnauthorized: false }
       : false,
-  migrations: ["dist/database/migrations/*.js"],
+  migrations: [path.join(__dirname, "..", "database", "migrations", "*{.ts,.js}")],
   migrationsRun: true,
 });

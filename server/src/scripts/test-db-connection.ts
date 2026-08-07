@@ -32,31 +32,61 @@ async function testConnection() {
     const result = await dataSource.query("SELECT version()");
     console.log(`🐘 PostgreSQL version: ${result[0].version}`);
 
-    // Check if migrations table exists
-    const migrationTableExists = await dataSource.query(`
-      SELECT EXISTS (
-        SELECT FROM information_schema.tables
-        WHERE table_schema = 'public'
-        AND table_name = 'migrations'
-      );
+    console.log("🛠️ Syncing missing columns on database tables...");
+
+    // 1. Users table columns
+    await dataSource.query(`
+      DO $$ BEGIN
+        CREATE TYPE "users_role_enum" AS ENUM('admin', 'user');
+      EXCEPTION
+        WHEN duplicate_object THEN null;
+      END $$;
     `);
 
-    console.log(
-      `📋 Migrations table exists: ${migrationTableExists[0].exists}`,
-    );
+    await dataSource.query(`
+      ALTER TABLE "users"
+      ADD COLUMN IF NOT EXISTS "role" "users_role_enum" NOT NULL DEFAULT 'user',
+      ADD COLUMN IF NOT EXISTS "admin_id" character varying,
+      ADD COLUMN IF NOT EXISTS "cost_per_minute" numeric(10,2),
+      ADD COLUMN IF NOT EXISTS "balance" numeric(12,2) NOT NULL DEFAULT 0,
+      ADD COLUMN IF NOT EXISTS "call_delay_seconds" integer NOT NULL DEFAULT 5,
+      ADD COLUMN IF NOT EXISTS "call_hangup_seconds" integer NOT NULL DEFAULT 120,
+      ADD COLUMN IF NOT EXISTS "billing_address" json,
+      ADD COLUMN IF NOT EXISTS "organization_details" json;
+    `);
 
-    // If migrations table exists, show migration status
-    if (migrationTableExists[0].exists) {
-      const migrations = await dataSource.query(
-        "SELECT * FROM migrations ORDER BY id DESC LIMIT 5",
-      );
-      console.log("📝 Recent migrations:");
-      migrations.forEach((migration: any) => {
-        console.log(
-          `  - ${migration.name} (${new Date(parseInt(migration.timestamp)).toISOString()})`,
-        );
-      });
-    }
+    // 2. Call Logs table columns
+    await dataSource.query(`
+      ALTER TABLE "call_logs"
+      ADD COLUMN IF NOT EXISTS "room_name" character varying,
+      ADD COLUMN IF NOT EXISTS "disconnect_reason" character varying;
+    `);
+
+    // 3. Call Campaigns table columns
+    await dataSource.query(`
+      DO $$ BEGIN
+        CREATE TYPE "call_campaigns_status_enum" AS ENUM ('pending', 'in-progress', 'completed', 'failed');
+      EXCEPTION
+        WHEN duplicate_object THEN null;
+      END $$;
+    `);
+
+    await dataSource.query(`
+      ALTER TABLE "call_campaigns"
+      ALTER COLUMN "session_id" TYPE character varying(255) USING "session_id"::character varying(255),
+      ADD COLUMN IF NOT EXISTS "started_at" TIMESTAMP,
+      ADD COLUMN IF NOT EXISTS "ended_at" TIMESTAMP,
+      ADD COLUMN IF NOT EXISTS "scheduler_start_date" TIMESTAMP,
+      ADD COLUMN IF NOT EXISTS "scheduler_end_date" TIMESTAMP,
+      ADD COLUMN IF NOT EXISTS "max_retries" integer NOT NULL DEFAULT 0,
+      ADD COLUMN IF NOT EXISTS "retry_count" integer NOT NULL DEFAULT 0,
+      ADD COLUMN IF NOT EXISTS "session_name" character varying(255),
+      ADD COLUMN IF NOT EXISTS "metadata" jsonb,
+      ADD COLUMN IF NOT EXISTS "queued" boolean NOT NULL DEFAULT false,
+      ADD COLUMN IF NOT EXISTS "executed" boolean NOT NULL DEFAULT false;
+    `);
+
+    console.log("✅ Database schema sync completed successfully!");
 
     await dataSource.destroy();
     console.log("🔌 Database connection closed");

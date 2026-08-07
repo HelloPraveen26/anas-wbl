@@ -69,9 +69,14 @@ export class CallLogsService {
     }
 
     if (callStatus) {
-      if (callStatus === "in-progress" || callStatus.toLowerCase() === "in progress") {
+      const statusLower = callStatus.toLowerCase();
+      if (statusLower === "in-progress" || statusLower === "in progress") {
         queryBuilder.andWhere("LOWER(callLog.callStatus) IN (:...statuses)", {
           statuses: ["in-progress", "in progress"],
+        });
+      } else if (statusLower === "completed" || statusLower === "success") {
+        queryBuilder.andWhere("LOWER(callLog.callStatus) IN (:...statuses)", {
+          statuses: ["completed", "success"],
         });
       } else {
         queryBuilder.andWhere("LOWER(callLog.callStatus) = LOWER(:callStatus)", {

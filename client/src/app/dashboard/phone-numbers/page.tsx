@@ -176,8 +176,8 @@ export default function PhoneNumbersPage() {
     outboundEnabled: true,
   });
 
-  // WS refs
-  const wsRef = useRef<WebSocket | null>(null);
+  // SSE refs
+  const eventSourceRef = useRef<EventSource | null>(null);
   const reconnectAttemptsRef = useRef(0);
   const manualDisconnectRef = useRef(false);
   const fallbackPollingRef = useRef<number | null>(null);
@@ -191,24 +191,9 @@ export default function PhoneNumbersPage() {
     };
   };
 
-  const getWebsocketUrl = (): string => {
-    // Build ws or wss URL from getApiBaseUrl()
-    try {
-      const api = getApiBaseUrl(); // e.g. https://api.example.com or http://localhost:4000
-      const u = new URL(api);
-      const protocol = u.protocol === "https:" ? "wss:" : "ws:";
-      // remove trailing slash from pathname, then append WS_PATH
-      const path = (u.pathname || "").replace(/\/$/, "") + WS_PATH;
-      return `${protocol}//${u.host}${path}`;
-    } catch (err) {
-      // fallback: try simple replacement
-      const base = getApiBaseUrl();
-      if (base.startsWith("https://"))
-        return base.replace("https://", "wss://") + WS_PATH;
-      if (base.startsWith("http://"))
-        return base.replace("http://", "ws://") + WS_PATH;
-      return base + WS_PATH;
-    }
+  const getSseUrl = (): string => {
+    const base = getApiBaseUrl().replace(/\/$/, "");
+    return `${base}/phone/sse`;
   };
 
   /* -------------------- REST fetchers -------------------- */
@@ -848,46 +833,29 @@ export default function PhoneNumbersPage() {
     }
   };
 
-  /* -------------------- Realtime WS Handling -------------------- */
-  const setupWebsocket = () => {
+  /* -------------------- Realtime SSE Handling -------------------- */
+  const setupEventSource = () => {
     // do not attempt if no token
     const token = authManager.getToken();
     if (!token) {
-      console.warn("No auth token available for websocket connection.");
+      console.warn("No auth token available for SSE connection.");
       return;
     }
 
-    const wsUrl = getWebsocketUrl();
+    const sseUrl = `${getSseUrl()}?token=${encodeURIComponent(token)}`;
     try {
-      console.info("Connecting websocket to", wsUrl);
-      const ws = new WebSocket(wsUrl + `?token=${encodeURIComponent(token)}`);
-      wsRef.current = ws;
+      console.info("Connecting SSE to", sseUrl);
+      const es = new EventSource(sseUrl);
+      eventSourceRef.current = es;
 
-      ws.onopen = () => {
-        console.info("Realtime WS connected");
+      es.onopen = () => {
+        console.info("Realtime SSE connected");
         reconnectAttemptsRef.current = 0;
-        // optionally request initial state
-        try {
-          ws.send(
-            JSON.stringify({
-              type: "subscribe",
-              channels: [
-                "registered_numbers",
-                "contact_numbers",
-                "assistants",
-                "active_calls",
-              ],
-            }),
-          );
-        } catch (e) {
-          // ignore send errors
-        }
       };
 
-      ws.onmessage = (ev) => {
+      es.onmessage = (ev) => {
         try {
           const payload = JSON.parse(ev.data);
-          // Expecting messages like: { type: "registered_numbers", data: [...] } or { type: "call_update", data: { contactId, roomName, status } }
           if (!payload || !payload.type) return;
           switch (payload.type) {
             case "registered_numbers":
@@ -901,10 +869,7 @@ export default function PhoneNumbersPage() {
               );
               break;
             case "assistants":
-              // update assistants list
               setAssistants(Array.isArray(payload.data) ? payload.data : []);
-              // Only auto-select the first assistant if nothing is currently selected.
-              // Use the ref to check the live selection (avoid stale closure of selectedAssistant).
               if (
                 (!selectedAssistantRef.current ||
                   selectedAssistantRef.current === "") &&
@@ -915,7 +880,6 @@ export default function PhoneNumbersPage() {
               }
               break;
             case "active_calls":
-              // payload.data expected as object: { contactId: roomName, ... }
               if (payload.data && typeof payload.data === "object") {
                 const m = new Map<string, string>();
                 Object.entries(payload.data).forEach(([k, v]) => {
@@ -925,7 +889,6 @@ export default function PhoneNumbersPage() {
               }
               break;
             case "call_update":
-              // single call update: { contactId, roomName?, status: "started" | "ended" }
               {
                 const { contactId, roomName, status } = payload.data || {};
                 setActiveCalls((prev) => {
@@ -939,47 +902,31 @@ export default function PhoneNumbersPage() {
                 });
               }
               break;
+            case "ping":
+              break;
             default:
               console.debug("Unknown realtime message", payload.type, payload);
           }
         } catch (err) {
-          console.error("Error parsing WS message", err);
+          console.error("Error parsing SSE message", err);
         }
       };
 
-      ws.onclose = (ev) => {
-        wsRef.current = null;
-        console.warn("Realtime WS closed", ev.reason);
-        if (!manualDisconnectRef.current) {
-          // attempt reconnect with backoff
-          reconnectAttemptsRef.current += 1;
-          const attempt = reconnectAttemptsRef.current;
-          const backoff = Math.min(30000, 1000 * Math.pow(1.5, attempt)); // cap 30s
-          console.info(
-            `Websocket reconnect attempt ${attempt} in ${backoff}ms`,
-          );
-          setTimeout(() => {
-            setupWebsocket();
-          }, backoff);
-        }
-      };
-
-      ws.onerror = (ev) => {
-        console.error("Realtime WS error", ev);
-        // let onclose handle reconnection
+      es.onerror = (ev) => {
+        console.warn("Realtime SSE error", ev);
       };
     } catch (err) {
-      console.error("setupWebsocket error:", err);
+      console.error("setupEventSource error:", err);
     }
   };
 
-  const teardownWebsocket = () => {
+  const teardownEventSource = () => {
     manualDisconnectRef.current = true;
-    if (wsRef.current) {
+    if (eventSourceRef.current) {
       try {
-        wsRef.current.close();
+        eventSourceRef.current.close();
       } catch (e) {}
-      wsRef.current = null;
+      eventSourceRef.current = null;
     }
   };
 
@@ -1032,20 +979,20 @@ export default function PhoneNumbersPage() {
       ]);
     })();
 
-    // start websocket
-    setupWebsocket();
+    // start SSE
+    setupEventSource();
 
-    // if WS never connects after few attempts, start fallback polling
+    // if SSE never connects after few attempts, start fallback polling
     const fallbackTimer = setTimeout(() => {
-      if (!wsRef.current) {
-        console.warn("WS not connected: starting fallback polling");
+      if (!eventSourceRef.current) {
+        console.warn("SSE not connected: starting fallback polling");
         startFallbackPolling();
       }
     }, 3500);
 
     return () => {
       clearTimeout(fallbackTimer);
-      teardownWebsocket();
+      teardownEventSource();
       stopFallbackPolling();
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps

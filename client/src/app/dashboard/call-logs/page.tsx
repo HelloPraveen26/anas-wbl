@@ -602,6 +602,7 @@ export default function CallLogsPage() {
                 >
                   <option value="">All Statuses</option>
                   <option value="completed">Completed</option>
+                  <option value="success">Success</option>
                   <option value="failed">Failed</option>
                   <option value="missed">Missed</option>
                   <option value="unanswered">Unanswered</option>
